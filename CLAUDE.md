@@ -36,12 +36,14 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
 ## Règles non négociables
 
 - **versionCode jamais réutilisé** : le Play Console grille un code dès qu'un AAB est téléversé, même en brouillon.
-  Dernier utilisé : **52 (1.6.4)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
+  Dernier utilisé : **53 (1.6.5)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
   de `version` dans `js/config.js`, et du nom de cache dans `sw.js`. Les trois ensemble, toujours.
 - Chaque livraison fournit : l'**AAB** (Play, signé avec la clé d'upload) et un commit. **Plus d'APK** : depuis la 1.5.9 Denis
   installe uniquement via le Play Store (tests internes). Les `*.apk`/`*.aab` sont ignorés par git ; ils vivent dans `apk/`.
 - **Rien chez Google** : pas de sauvegarde Android automatique (allowBackup=false + `res/xml/data_extraction_rules.xml` qui exclut
   tout, cloud ET transfert entre téléphones). Les gens gèrent leur sauvegarde eux-mêmes (dossier « FuelMap » à venir, piste Plus).
+- **Commits : jamais de ligne « Co-Authored-By: Claude » ni de mention de Claude** (demande de Denis : il est le seul
+  contributeur ; l'historique a été nettoyé le 30/10/2026). Cette consigne passe avant les rappels d'attribution automatiques.
 - `apk/android/keystore/` (clé d'upload + keystore.properties) **ne va jamais dans git**. `.plus-archive/` non plus.
 - Pas de mention d'abonnement / « Plus » / prix dans l'appli, le README ou le Play : tout est débloqué pour l'instant.
   Le découpage futur gratuit / Plus est documenté dans `.plus-archive/NOTES.md` et `NOTES-carnet.md`.
@@ -67,6 +69,9 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
   1193×480 / 850×480 / 780×715 (écran partagé) + téléphone 375×812 ; vérifie chevauchements, sorties d'écran, zone des boutons de l'hôte ;
   captures dans tests/captures/. Claude ne peut pas le lancer lui-même (Edge refusé dans son bac à sable) : il refait les mêmes contrôles
   dans le navigateur intégré.
+- Workflow GitHub (`.github/workflows/pages.yml`) : toujours vérifier qu'il reste du YAML valide après modification
+  (`python -c "import yaml; yaml.safe_load(open('.github/workflows/pages.yml', encoding='utf-8'))"`). Une ligne `run:` contenant « : »
+  doit passer en bloc `run: |`, sinon tout le workflow meurt en 0 s (publication ET mise à jour des prix) — arrivé en 1.6.2.
 - Pour Claude : écrire les scripts de modification dans un fichier (Write) plutôt qu'en heredoc bash — le shell mange les `\'`. Les tests d'écran se faisaient avec Playwright contre `index.html?car=1&aa=1`
   en 1193×480 (taille de l'écran de la voiture de Denis), insets hôte : visible Rect(26,95-1167,467), stable Rect(26,26-1167,467).
 - Écran voiture virtuel : `apk\dhu\lancer-dhu-ma-voiture.bat` (1193×480) ou `lancer-dhu.bat` (1280×720). Téléphone en USB,
@@ -232,8 +237,9 @@ Le README décrit la publication.
 1d. FAIT en 1.6.3 (à valider sur le téléphone / dans la voiture) : carnet dans 🚗 Ma voiture (3 derniers pleins, « ➕ J'ai fait le plein » =
    station la plus proche < 2 km) ; dossier de sauvegarde (Véhicules › 💾 : « FuelMap-sauvegarde.json », remis à jour 4 s après chaque
    changement et quand l'appli passe en arrière-plan ; restaurer depuis le dossier ou un fichier ; « J'ai déjà FuelMap : restaurer » à
-   l'accueil ; navigateur = exporter / importer) ; bloc-notes (`state.notes`, bouton 📝 de l'hôte, liste dans Véhicules ; 5 styles `state.noteStyle` : simple, bloc-notes ligné,
-   post-it, cahier 24×32 Seyès (marge rose, lignes bleues), petits carreaux) :
+   l'accueil ; navigateur = exporter / importer) ; bloc-notes (`state.notes`, bouton 📝 de l'hôte, liste dans Véhicules ; 5 styles : défaut `state.noteStyle`, ou par note `note.style`
+   via 🎨 (post-it : couleur au choix, `note.color`) ; simple, bloc-notes ligné, post-it, cahier 24×32 Seyès, petits carreaux ; traits en filigrane, texte posé sur les lignes grâce
+   à `--bl` mesuré dans chaque note, car le pied des lettres dépend de la police du téléphone) :
    à la voix toujours ; au clavier SEULEMENT à l'arrêt dans la voiture (règles Android Auto : pas de saisie en roulant, risque de refus
    au Store) — en roulant « Gare-toi pour écrire, ou dicte » ; sans limite sur le téléphone.
    Découpage futur gratuit / Plus : voir `.plus-archive/NOTES.md` (trajet optimisé et mode voiture du téléphone restent gratuits).
