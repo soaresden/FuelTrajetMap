@@ -39,7 +39,7 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
 ## Règles non négociables
 
 - **versionCode jamais réutilisé** : le Play Console grille un code dès qu'un AAB est téléversé, même en brouillon.
-  Dernier utilisé : **70 (1.8.2)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
+  Dernier utilisé : **71 (1.8.3)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
   de `version` dans `js/config.js`, et du nom de cache dans `sw.js`. Les trois ensemble, toujours.
 - Chaque livraison fournit : l'**AAB** (Play, signé avec la clé d'upload) et un commit. **Plus d'APK** : depuis la 1.5.9 Denis
   installe uniquement via le Play Store (tests internes). Les `*.apk`/`*.aab` sont ignorés par git ; ils vivent dans `apk/`.
@@ -264,6 +264,14 @@ l'étape est une **carte flottante** à gauche (`#carPane`, 330 px, hauteur selo
   (app.js GEOCODERS) et commune (car.js) sur la Géoplateforme IGN `data.geopf.fr/geocodage/search|reverse` (même format).
   Décision de Denis (19/11) : HYBRIDE — téléphone = notre guidage + zones de radar gyrophare ; voiture (POI) = FuelMap prépare le trajet
   et les arrêts, Maps / Waze guide ; dans la voiture pas d'animation (SA-1 : zones en couleurs fixes) ni de voix de guidage (DD-1).
+- 1.8.3 (essai) : BOGUE « bloqué, impossible de revenir à l'étape 1/4 » : en guidage, `--navleft` valait stable-l + 8 alors que la colonne est
+  posée À stable-l (1.8.1) → bulles (‹) et carte flottante sous la colonne. Désormais max(stable-l, edge-l) + rail + 8.
+  Panneau de l'hôte (obligatoire en POI) rendu utile : 6 lignes FIXES (🧭 Y aller avec Maps / Waze, 🗺️ Mon trajet, 🔍 Chercher, ⛽ Stations
+  autour, 🚨 Pénurie, 🧪 Essai A-D dans un écran poussé). **L'hôte compte comme nouvel écran tout changement de titre / nombre de lignes /
+  titre de ligne (5 au plus, puis il ferme l'appli)** : seuls les sous-titres changent (`hostPanel()` de car.js → `AndroidAuto.panel`,
+  redessin au plus toutes les 1,5 s). « Y aller » de la page (fiche station, étape Arrêts) → `AndroidAuto.navPlan` → Maps / Waze
+  (prochain arrêt, sinon destination ; après le plein, nouveau « Y aller » pour la suite). Captures de l'écran voiture sans le DHU :
+  `adb exec-out screencap -p -d <id>` (id de « FuelMapCar » dans `dumpsys SurfaceFlinger --display-id`).
 État et journalisation : `__fuelmapCar.state()/dump()`. Plein : question « tu viens de faire le plein ? » (fillup.js) à gauche.
 
 ## Téléphone

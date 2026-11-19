@@ -30,8 +30,10 @@ import androidx.car.app.navigation.model.TravelEstimate;
 import androidx.car.app.navigation.model.Trip;
 
 /**
- * ESSAI catégorie POI (Google a refusé la catégorie Navigation) : MapWithContentTemplate = notre carte (même surface) + un panneau
- * de l'hôte, ici les variantes de « Y aller » vers Google Maps / Waze. Le guidage maison n'est plus remonté à l'hôte.
+ * Catégorie POI (Google a refusé la catégorie Navigation) : MapWithContentTemplate = notre carte (même surface) + le panneau
+ * obligatoire de l'hôte, à gauche. Ce panneau sert de raccourcis (Y aller, Trajet, Chercher, Stations, Pénurie) ; ses lignes sont
+ * FIXES : l'hôte compte chaque changement de titre / nombre de lignes (5 au plus, puis il ferme l'appli). Seuls les sous-titres
+ * changent (la page les envoie : AndroidAuto.panel). Le guidage, lui, part vers Google Maps / Waze (AndroidAuto.navPlan).
  *
  * Ancien texte : la carte FuelMap (appli web, mode voiture) sur TOUT l'écran de la voiture, sans carte d'infos
  * de l'hôte. Le NavigationTemplate est le seul modèle plein écran : il n'ajoute que des boutons flottants,
@@ -42,6 +44,8 @@ public class MapScreen extends Screen {
     final CarWebSurface surface;
     private double targetLat, targetLon; private String targetLabel;
     double navLat, navLon; long navAt; // dernière demande « Y aller » (pour reconnaître un renvoi de l'hôte vers nous-mêmes)
+    private String pGo = "Choisis une station, ou prépare un trajet", pTrip = "Destination › réservoir › arrêts", pNear = "Stations de la carte, de la moins chère à la plus chère";
+    private boolean panelPending;
     private RoutingInfo routing; private TravelEstimate estimate; private boolean navigating; private final CarVoice voice; private final CarIcon myLocation;
 
     public MapScreen(@NonNull CarContext ctx) {
@@ -59,6 +63,8 @@ public class MapScreen extends Screen {
             @Override public void onOpenMaps(double lat, double lon, String label) { openMaps(lat, lon, label); }
             @Override public void onAskAgenda() { askAgenda(); }
             @Override public void onNote() { openNote(); }
+            @Override public void onPanel(String json) { setPanel(json); }
+            @Override public void onNavPlan(String json) { sendPlan(json, null); }
             @Override public void onBuyPlus() { PlusNotify.show(getCarContext()); CarToast.makeText(getCarContext(), "Regarde ton téléphone : touche la notification FuelMap Plus", CarToast.LENGTH_LONG).show(); }
         });
     }
@@ -66,12 +72,15 @@ public class MapScreen extends Screen {
     @NonNull
     @Override
     public Template onGetTemplate() {
+        // Lignes et titres TOUJOURS identiques (sinon l'hôte compte un nouvel écran) ; seuls les sous-titres bougent.
         ItemList.Builder rows = new ItemList.Builder()
-            .addItem(row("A · Station seule", "1er arrêt carburant (ou station choisie)", "A"))
-            .addItem(row("B · Destination + arrêt station", "destination, puis la station ajoutée comme arrêt", "B"))
-            .addItem(row("C · Station + arrêt destination", "station, puis la destination ajoutée comme arrêt", "C"))
-            .addItem(row("D · Destination seule", "sans arrêt carburant", "D"));
-        ListTemplate list = new ListTemplate.Builder().setTitle("Essai Maps / Waze").setSingleList(rows.build()).build();
+            .addItem(row("🧭 Y aller avec Maps / Waze", pGo, () -> surface.eval("JSON.stringify(window.__fuelmapCar&&window.__fuelmapCar.navPlan?window.__fuelmapCar.navPlan():null)", v -> sendPlan(unquote(v), null))))
+            .addItem(row("🗺️ Mon trajet", pTrip, () -> page("openMode('route')")))
+            .addItem(row("🔍 Chercher une adresse", "Clavier ou voix", this::openSearch))
+            .addItem(row("⛽ Stations autour", pNear, () -> page("openMode('map','list')")))
+            .addItem(row("🚨 Pénurie", "Les stations les plus sûres autour de moi", () -> page("openMode('shortage')")))
+            .addItem(row("🧪 Essai : arrêts dans Maps / Waze", "Variantes A · B · C · D", () -> getScreenManager().push(new EssaiScreen())));
+        ListTemplate list = new ListTemplate.Builder().setTitle("FuelMap").setSingleList(rows.build()).build();
         return new MapWithContentTemplate.Builder()
             .setContentTemplate(list)
             .setMapController(new MapController.Builder()
@@ -83,30 +92,71 @@ public class MapScreen extends Screen {
                 .build())
             .build();
     }
-    private Row row(String title, String text, String variant) {
-        return new Row.Builder().setTitle(title).addText(text).setOnClickListener(() -> testNav(variant)).build();
+    private Row row(String title, String text, Runnable click) {
+        return new Row.Builder().setTitle(title).addText(text).setOnClickListener(click::run).build();
+    }
+    private void page(String call) { surface.run("window.__fuelmapCar&&window.__fuelmapCar." + call); }
+    /** La page renvoie une chaîne JSON… dans du JSON (résultat d'evaluateJavascript). */
+    private static String unquote(String v) {
+        try { Object o = v == null ? null : new org.json.JSONTokener(v).nextValue(); return o instanceof String ? (String) o : null; } catch (Exception e) { return null; }
     }
 
-    /** Essai : demande à la page le trajet préparé (arrêts restants + destination), puis l'envoie à l'appli de navigation de la voiture. */
-    private void testNav(String variant) {
-        surface.eval("JSON.stringify(window.__fuelmapCar&&window.__fuelmapCar.navPlan?window.__fuelmapCar.navPlan():null)", v -> {
-            try {
-                Object o = v == null ? null : new org.json.JSONTokener(v).nextValue(); // la page renvoie une chaîne JSON… dans du JSON
-                org.json.JSONObject plan = o instanceof String ? new org.json.JSONObject((String) o) : null;
-                org.json.JSONObject stop = plan != null && plan.optJSONArray("stops") != null && plan.optJSONArray("stops").length() > 0 ? plan.optJSONArray("stops").optJSONObject(0) : null;
-                org.json.JSONObject dest = plan != null ? plan.optJSONObject("dest") : null;
-                Diag.i("FuelMapCar", "ESSAI " + variant + " : plan = " + plan);
-                java.util.List<String> uris = new java.util.ArrayList<>();
-                switch (variant) {
-                    case "A": if (stop != null) uris.add(geo(stop, "navigation")); break;
-                    case "B": if (stop != null && dest != null) { uris.add(geo(dest, "navigation")); uris.add(geo(stop, "add_a_stop")); } break;
-                    case "C": if (stop != null && dest != null) { uris.add(geo(stop, "navigation")); uris.add(geo(dest, "add_a_stop")); } break;
-                    default: if (dest != null) uris.add(geo(dest, "navigation"));
-                }
-                if (uris.isEmpty()) { CarToast.makeText(getCarContext(), "Prépare d'abord un trajet (Trajet › Arrêts) ou choisis une station", CarToast.LENGTH_LONG).show(); return; }
-                sendNav(uris, 0);
-            } catch (Exception e) { Diag.w("FuelMapCar", "ESSAI " + variant + " : " + e); }
-        });
+    /** Sous-titres du panneau envoyés par la page : on ne redessine que s'ils ont changé. */
+    void setPanel(String json) {
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(json);
+            String g = o.optString("go", pGo), t = o.optString("trip", pTrip), n = o.optString("near", pNear);
+            if (g.equals(pGo) && t.equals(pTrip) && n.equals(pNear)) return;
+            pGo = g; pTrip = t; pNear = n;
+            if (panelPending) return; // au plus un redessin toutes les 1,5 s (la carte bouge → le nombre de stations change)
+            panelPending = true;
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> { panelPending = false; invalidate(); }, 1500);
+        } catch (Exception e) { Diag.w("FuelMapCar", "panneau refusé : " + e); }
+    }
+
+    /**
+     * « Y aller » : le trajet préparé par la page part vers l'appli de navigation de la voiture (Maps / Waze).
+     * Sans variante : la façon validée (A) = le prochain arrêt carburant ; sans arrêt, la destination. Après le plein, un nouveau
+     * « Y aller » envoie la suite (la page retire les arrêts dépassés).
+     */
+    private void sendPlan(String json, String variant) {
+        try {
+            org.json.JSONObject plan = json == null ? null : new org.json.JSONObject(json);
+            org.json.JSONArray st = plan != null ? plan.optJSONArray("stops") : null;
+            org.json.JSONObject stop = st != null && st.length() > 0 ? st.optJSONObject(0) : null;
+            org.json.JSONObject dest = plan != null ? plan.optJSONObject("dest") : null;
+            Diag.i("FuelMapCar", "Y aller " + (variant == null ? "" : "(essai " + variant + ") ") + ": plan = " + plan);
+            java.util.List<String> uris = new java.util.ArrayList<>();
+            String v = variant != null ? variant : stop != null ? "A" : "D";
+            switch (v) {
+                case "A": if (stop != null) uris.add(geo(stop, "navigation")); break;
+                case "B": if (stop != null && dest != null) { uris.add(geo(dest, "navigation")); uris.add(geo(stop, "add_a_stop")); } break;
+                case "C": if (stop != null && dest != null) { uris.add(geo(stop, "navigation")); uris.add(geo(dest, "add_a_stop")); } break;
+                default: if (dest != null) uris.add(geo(dest, "navigation"));
+            }
+            if (uris.isEmpty()) {
+                CarToast.makeText(getCarContext(), variant == null ? "Choisis d'abord une station, ou prépare un trajet (Mon trajet)" : "Il faut un trajet avec un arrêt carburant ET une destination", CarToast.LENGTH_LONG).show();
+                return;
+            }
+            if (variant == null && stop != null && dest != null) CarToast.makeText(getCarContext(), "Direction " + stop.optString("label") + ". Après le plein, « Y aller » pour la suite.", CarToast.LENGTH_LONG).show();
+            sendNav(uris, 0);
+        } catch (Exception e) { Diag.w("FuelMapCar", "Y aller : " + e); }
+    }
+
+    /** Écran d'essai (temporaire) : les 4 façons d'envoyer arrêt + destination, pour voir ce que Maps / Waze acceptent. */
+    private class EssaiScreen extends Screen {
+        EssaiScreen() { super(MapScreen.this.getCarContext()); }
+        private Row r(String title, String text, String v) {
+            return new Row.Builder().setTitle(title).addText(text).setOnClickListener(() ->
+                surface.eval("JSON.stringify(window.__fuelmapCar&&window.__fuelmapCar.navPlan?window.__fuelmapCar.navPlan():null)", x -> sendPlan(unquote(x), v))).build();
+        }
+        @NonNull @Override public Template onGetTemplate() {
+            return new ListTemplate.Builder().setTitle("Essai Maps / Waze").setHeaderAction(Action.BACK).setSingleList(new ItemList.Builder()
+                .addItem(r("A · Station seule", "1er arrêt carburant (ou station choisie)", "A"))
+                .addItem(r("B · Destination + arrêt station", "destination, puis la station ajoutée comme arrêt", "B"))
+                .addItem(r("C · Station + arrêt destination", "station, puis la destination ajoutée comme arrêt", "C"))
+                .addItem(r("D · Destination seule", "sans arrêt carburant", "D")).build()).build();
+        }
     }
     private static String geo(org.json.JSONObject p, String intent) {
         double lat = p.optDouble("lat"), lon = p.optDouble("lon");
@@ -117,9 +167,9 @@ public class MapScreen extends Screen {
         if (i >= uris.size()) return;
         try {
             getCarContext().startCarApp(new Intent(CarContext.ACTION_NAVIGATE, Uri.parse(uris.get(i))));
-            Diag.i("FuelMapCar", "ESSAI envoyé " + (i + 1) + "/" + uris.size() + " : " + uris.get(i));
+            navAt = android.os.SystemClock.uptimeMillis(); Diag.i("FuelMapCar", "envoyé à l'appli de navigation " + (i + 1) + "/" + uris.size() + " : " + uris.get(i));
         } catch (Exception e) {
-            Diag.w("FuelMapCar", "ESSAI refusé " + (i + 1) + "/" + uris.size() + " : " + e + " ← " + uris.get(i));
+            Diag.w("FuelMapCar", "refusé par l'hôte " + (i + 1) + "/" + uris.size() + " : " + e + " ← " + uris.get(i));
             try { CarToast.makeText(getCarContext(), "Refusé : " + e.getClass().getSimpleName(), CarToast.LENGTH_LONG).show(); } catch (Exception ignored) { }
         }
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> sendNav(uris, i + 1), 3000);

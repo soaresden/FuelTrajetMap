@@ -48,7 +48,7 @@ import java.util.Locale;
  */
 public class CarWebSurface implements SurfaceCallback {
     static final String TAG = "FuelMapCar";
-    public interface TargetListener { void onTarget(double lat, double lon, String label); void onNavigate(double lat, double lon, String label); void onSearch(); void onOpenMaps(double lat, double lon, String label); void onRouting(String json); void onStopRouting(); void onSpeak(String text); void onSpeakAs(String text, String cat, float vol); void onAskAgenda(); void onNote(); void onBuyPlus(); }
+    public interface TargetListener { void onTarget(double lat, double lon, String label); void onNavigate(double lat, double lon, String label); void onSearch(); void onOpenMaps(double lat, double lon, String label); void onRouting(String json); void onStopRouting(); void onSpeak(String text); void onSpeakAs(String text, String cat, float vol); void onAskAgenda(); void onNote(); void onBuyPlus(); void onPanel(String json); void onNavPlan(String json); }
 
     private final Context ctx;
     private final TargetListener listener;
@@ -121,6 +121,8 @@ public class CarWebSurface implements SurfaceCallback {
                 @JavascriptInterface public String agenda() { return fr.soaresden.fuelmap.agenda.Agenda.read(ctx, 7); } // rendez-vous avec un lieu, pour la destination
                 @JavascriptInterface public void askAgenda() { main.post(listener::onAskAgenda); }
                 @JavascriptInterface public void note() { main.post(listener::onNote); }
+                @JavascriptInterface public void panel(String json) { main.post(() -> listener.onPanel(json)); }      // sous-titres du panneau de l'hôte
+                @JavascriptInterface public void navPlan(String json) { main.post(() -> listener.onNavPlan(json)); }  // « Y aller » → Maps / Waze
                 @JavascriptInterface public void buyPlus() { main.post(listener::onBuyPlus); } // « Acheter Plus » : notification sur le téléphone // bouton 📝 de la colonne : écran de saisie de l'hôte
             }, "AndroidAuto");
             presentation.setContentView(web, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));

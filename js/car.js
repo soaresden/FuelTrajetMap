@@ -187,7 +187,7 @@
     if (!ready() || pane.hidden && rail.hidden) return;
     if (listEl) scrollKeep = listEl.scrollTop;
     var all = mode !== 'route'; if (all !== !!window.__carShowAll) { window.__carShowAll = all; A.refreshMap(); } // hors trajet : toutes les stations sur la carte, pas seulement celles du trajet
-    renderRail(); renderSteps(); renderFavs(); renderChip(); saveSession(); arrowIcon();
+    renderRail(); renderSteps(); renderFavs(); renderChip(); saveSession(); arrowIcon(); pushPanel();
     if (!chip.hidden && !favBox.hidden) { // on mesure : si le bouton du bas touche les favorites, elles passent au-dessus (quelle que soit la largeur d'écran)
       var cr = chip.getBoundingClientRect(), fr = favBox.getBoundingClientRect();
       if (cr.right > fr.left - 6 && cr.bottom > fr.top + 2 && cr.top < fr.bottom - 2) { document.documentElement.classList.add('cfavs-up'); renderChip(); }
@@ -239,8 +239,8 @@
       if (k >= 0 && !charts[s.id + ':' + k]) loadChart(s, k);
       // trajet guidé en cours vers une destination : cette station remplace le prochain arrêt (ou s'ajoute), la destination est gardée
       var trip = guide && !guide.fin.s, nstop = trip ? guide.wps.filter(function (w) { return w.stop && !w.done; })[0] : null;
-      foot = (trip ? '<button class="cbig" data-swap>⛽ ' + (nstop ? 'Remplacer l’arrêt ' + A.esc(nstop.plain) : 'Ajouter cet arrêt au trajet') + '</button><button class="csub" data-go>🧭 Y aller directement</button>'
-        : '<button class="cbig" data-go>🧭 Y aller</button>') + '<button class="csub" data-refresh>🔄 Actualiser les prix</button>';
+      foot = (trip ? '<button class="cbig" data-swap>⛽ ' + (nstop ? 'Remplacer l’arrêt ' + A.esc(nstop.plain) : 'Ajouter cet arrêt au trajet') + '</button><button class="csub" data-go>🧭 Y aller directement' + (aaHere() ? ' (Maps / Waze)' : '') + '</button>'
+        : '<button class="cbig" data-go>🧭 Y aller' + (aaHere() ? ' avec Maps / Waze' : '') + '</button>') + '<button class="csub" data-refresh>🔄 Actualiser les prix</button>';
     } else if (step === 'dest') {
       var ch = destChoices();
       head = '<span>Où va-t-on ?</span>';
@@ -274,7 +274,7 @@
         body = '<div class="ctrip">🏁 ' + A.num(R.D) + ' km · ' + dur(R.durMin) + ' · ' + (rr.total ? rr.total + ' arrêt' + (rr.total > 1 ? 's' : '') : 'sans arrêt') + ' · arrivée ≈ ' + A.num(R.plan.arrivalL) + ' L</div>';
         if (!rr.list.length) body += '<p class="cmsg">' + (rr.total ? '🏁 Arrêts faits, plus rien de prévu.' : '✅ Pas besoin de s\'arrêter : le réservoir suffit.') + '</p>';
         else body += rr.list.map(function (x, i) { return stationRow(x, (i === 0 ? 'Prochain · ' : '') + 'km ' + A.num(x.st.pos) + ' · mets ' + A.num(x.st.buyL, x.st.buyL < 10 ? 1 : 0) + ' L'); }).join('');
-        foot = '<button class="cbig" data-trip>▶ Démarrer le guidage</button>';
+        foot = '<button class="cbig" data-trip>' + (aaHere() ? '🧭 Y aller avec Maps / Waze' : '▶ Démarrer le guidage') + '</button>';
       }
     } else if (step === 'setup') {
       var cars = A.state.cars, cc = A.car();
@@ -971,7 +971,7 @@
     if ((t = e.target.closest('[data-dest]'))) { var ch = pane._choices[+t.getAttribute('data-dest')]; if (ch) setDest(ch.p); return; }
     if ((t = e.target.closest('[data-e]'))) { var v = +t.getAttribute('data-e'); if (v === A.state.startE) v--; A.state.startE = Math.max(0, Math.min(8, v)); A.save(); render(); return; }
     if (e.target.closest('[data-calc]')) { setStep('stops'); compute(); return; }
-    if (e.target.closest('[data-trip]')) { goTrip(); return; }
+    if (e.target.closest('[data-trip]')) { if (!aaNav(navPlan())) goTrip(); return; }
     if (e.target.closest('[data-resume]') && guide) { setStep('guide', guide.gmode); return; }
     if (e.target.closest('[data-refresh]')) { // passé devant une station en rupture : on relit les prix publiés
       log('voiture : actualisation des prix (fiche station)'); A.toast('🔄 Actualisation des prix…');
@@ -983,7 +983,7 @@
       if (ix >= 0) rem.splice(ix, 1, nw); else rem.splice(rem.length - 1, 0, nw);
       log('voiture : nouvel arrêt ' + nw.plain); speak('Nouvel arrêt carburant : ' + nw.plain + '.'); go(rem, true); return;
     }
-    if (e.target.closest('[data-go]')) { if (selected) go([wpOf(selected)]); return; }
+    if (e.target.closest('[data-go]')) { if (selected && !aaNav({ stops: [navPt(selected)], dest: null })) go([wpOf(selected)]); return; }
     if ((t = e.target.closest('[data-usecar]'))) { A.useCar(t.getAttribute('data-usecar')); render(); return; }
     if (e.target.closest('[data-fillnow]')) { // plein noté depuis la voiture : la station la plus proche (moins de 2 km)
       var o2 = origin(), near = A.stations.map(function (x) { return { s: x, d: A.haversine(o2.lat, o2.lon, x.lat, x.lon) }; }).filter(function (x) { return x.d < 2; }).sort(function (x, y) { return x.d - y.d; })[0];
@@ -1177,11 +1177,36 @@
     A.toast('Choisis une station ou un trajet d\'abord'); return false;
   }
   // Pour Android (catégorie POI) : arrêts carburant restants du trajet préparé + destination, à envoyer à Maps / Waze.
+  function navPt(s) { var k = A.pick(s, A.fuelsFor(A.car().fuel)); return { lat: s.lat, lon: s.lon, label: plainName(s), price: k >= 0 ? A.price3(s.p[k]) + ' €' : '' }; }
   function navPlan() {
-    var rr = routeRows(), stops = rr ? rr.list.map(function (x) { return { lat: x.s.lat, lon: x.s.lon, label: plainName(x.s) }; }) : [];
-    if (!stops.length && selected) stops = [{ lat: selected.lat, lon: selected.lon, label: plainName(selected) }];
-    return { stops: stops, dest: dest ? { lat: dest.lat, lon: dest.lon, label: short(dest.label) } : null };
+    var rr = mode === 'route' || !selected ? routeRows() : null, stops = rr ? rr.list.map(function (x) { return navPt(x.s); }) : [];
+    if (!stops.length && selected) stops = [navPt(selected)];
+    return { stops: stops, dest: dest && (mode === 'route' || !selected) ? { lat: dest.lat, lon: dest.lon, label: short(dest.label) } : null };
   }
+  // Android Auto (catégorie POI) : c'est Google Maps / Waze qui guide. La page prépare, Android envoie.
+  function aaNav(plan) {
+    if (!(window.AndroidAuto && window.AndroidAuto.navPlan)) return false;
+    try { log('voiture : envoi à Maps / Waze ' + JSON.stringify(plan)); window.AndroidAuto.navPlan(JSON.stringify(plan)); return true; } catch (e) { return false; }
+  }
+  function aaHere() { return !!(window.AndroidAuto && window.AndroidAuto.navPlan); }
+  // Panneau de l'hôte (à gauche, obligatoire en POI) : lignes FIXES (l'hôte compte chaque changement de structure, 5 max),
+  // seuls les sous-titres suivent la page.
+  var lastPanel = '';
+  function hostPanel() {
+    var p = navPlan(), s0 = p.stops[0], rr = routeRows(), vs = [];
+    try { vs = viewStations(); } catch (e) { }
+    var min = vs.length ? vs.reduce(function (a, b) { return b.p < a.p ? b : a; }) : null;
+    return {
+      go: s0 ? '⛽ ' + s0.label + (s0.price ? ' · ' + s0.price : '') + (p.dest ? ' → 🏁 ' + p.dest.label : '') : p.dest ? '🏁 ' + p.dest.label + ' (sans arrêt)' : 'Choisis une station, ou prépare un trajet',
+      trip: dest ? '🏁 ' + short(dest.label) + (computing ? ' · calcul…' : routeReady && rr ? ' · ' + (rr.total ? rr.total + ' arrêt' + (rr.total > 1 ? 's' : '') : 'sans arrêt') : '') : 'Destination › réservoir › arrêts',
+      near: !A.stations.length ? 'Chargement des prix…' : min ? vs.length + ' stations sur la carte · dès ' + A.price3(min.p) + ' €' : 'Aucune station ici · dézoome'
+    };
+  }
+  function pushPanel() {
+    if (!(window.AndroidAuto && window.AndroidAuto.panel)) return;
+    try { var j = JSON.stringify(hostPanel()); if (j !== lastPanel) { lastPanel = j; window.AndroidAuto.panel(j); } } catch (e) { }
+  }
+  function openMode(m, st) { setStep(st || startOf(m), m); } // depuis le panneau de l'hôte
   function target() { // ce que « Y aller » doit viser : la station choisie, sinon la destination du trajet
     if (selected) { var k = A.pick(selected, A.fuelsFor(A.car().fuel)); return { lat: selected.lat, lon: selected.lon, label: plainName(selected) + (k >= 0 ? ' · ' + A.price3(selected.p[k]) + ' €' : '') }; }
     if (dest) return { lat: dest.lat, lon: dest.lon, label: short(dest.label) };
@@ -1214,5 +1239,5 @@
     if (!ready() || !A.addNote(text, town.name)) return;
     log('voiture : note dictée (' + String(text).length + ' caractères)'); A.toast('📝 Note enregistrée'); render();
   }
-  window.__fuelmapCar = { render: render, select: select, pick: pick, setDest: setDest, scroll: scroll, fling: fling, zoom: zoom, state: state, dump: dump, setStep: setStep, target: target, navPlan: navPlan, go: goTarget, goTo: function (lat, lon, label) { go([{ lat: +lat, lon: +lon, s: null, stop: false, plain: label || 'Destination', price: '' }]); }, recenter: recenter, stopGuide: stopGuide, skipStop: skipStop, addNote: addNote, lockTest: function (on) { lock.test = !!on; }, __pts: function () { return guide && guide.pts; }, __steps: function () { return guide && guide.steps; } };
+  window.__fuelmapCar = { render: render, select: select, pick: pick, setDest: setDest, scroll: scroll, fling: fling, zoom: zoom, state: state, dump: dump, setStep: setStep, target: target, navPlan: navPlan, hostPanel: hostPanel, openMode: openMode, go: goTarget, goTo: function (lat, lon, label) { go([{ lat: +lat, lon: +lon, s: null, stop: false, plain: label || 'Destination', price: '' }]); }, recenter: recenter, stopGuide: stopGuide, skipStop: skipStop, addNote: addNote, lockTest: function (on) { lock.test = !!on; }, __pts: function () { return guide && guide.pts; }, __steps: function () { return guide && guide.steps; } };
 })();
