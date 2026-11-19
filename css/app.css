@@ -524,7 +524,7 @@ html[data-carui].carnav #carGuide { left: var(--navleft); }
 /* guidage : les cartes de l'hôte prennent la gauche ; la colonne reste là, en colonne flottante juste à leur droite (sans le logo) */
 /* guidage : la colonne reste collée au bord GAUCHE, comme au repos (marge = celle de l'hôte, symétrique à droite), compacte et
    centrée en hauteur : entre la carte de manœuvre de l'hôte (en haut à gauche) et sa carte « temps restant » (en bas à gauche). */
-html[data-carui].carnav #carRail { left: var(--edge-l, 10px); right: auto; top: calc(var(--ctop) + 4px); bottom: calc(var(--stable-b) + 8px); transform: none; border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 5px; } /* guidage : toute la hauteur, comme au repos (logo, modes, zoom), collée au bord gauche */
+html[data-carui].carnav #carRail { left: max(var(--stable-l), var(--edge-l, 10px)); right: auto; top: calc(var(--ctop) + 4px); bottom: calc(var(--stable-b) + 8px); transform: none; border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 5px; } /* guidage : toute la hauteur, comme au repos (logo, modes, zoom), collée au bord gauche */
 html[data-carui].carnav { --navleft: calc(max(var(--stable-l), var(--edge-l, 10px) + var(--rail)) + 8px); --navright: calc(var(--stable-r, 0px) + 8px); } /* jamais sur la colonne, même si les cartes de l'hôte sont étroites */
 html[data-carui].carnav #carNext { left: calc(var(--navleft) + (100vw - var(--navleft) - var(--navright)) / 2); max-width: calc(100vw - var(--navleft) - var(--navright) - 8px); }
 html[data-carui].carnav #carView { bottom: calc(var(--stable-b) + 72px); } /* 2D / 3D au-dessus du bandeau d'arrêt : le bandeau garde toute la largeur libre */

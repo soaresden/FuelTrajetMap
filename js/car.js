@@ -533,7 +533,8 @@
     try { localStorage.setItem('fuelmap-carvoice', JSON.stringify(voice)); } catch (err) { }
     renderVoice(); render();
   });
-  function hostRouting() { return !!(window.AndroidAuto && window.AndroidAuto.setRouting); }
+  // Catégorie POI (1.8) : l'hôte n'affiche plus de fiche de manœuvre → la page dessine la sienne, avec son ✕ pour arrêter.
+  function hostRouting() { return false; }
 
   function wpOf(s, stop) { var k = A.pick(s, A.fuelsFor(A.car().fuel)); return { lat: s.lat, lon: s.lon, s: s, stop: !!stop, plain: plainName(s), price: k >= 0 ? A.price3(s.p[k]) : '' }; }
   // Guidage vers une suite de points : les arrêts carburant (stop) puis le point final (station ou destination du trajet).

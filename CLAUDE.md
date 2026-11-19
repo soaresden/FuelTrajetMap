@@ -39,7 +39,7 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
 ## Règles non négociables
 
 - **versionCode jamais réutilisé** : le Play Console grille un code dès qu'un AAB est téléversé, même en brouillon.
-  Dernier utilisé : **68 (1.8.0)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
+  Dernier utilisé : **69 (1.8.1)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
   de `version` dans `js/config.js`, et du nom de cache dans `sw.js`. Les trois ensemble, toujours.
 - Chaque livraison fournit : l'**AAB** (Play, signé avec la clé d'upload) et un commit. **Plus d'APK** : depuis la 1.5.9 Denis
   installe uniquement via le Play Store (tests internes). Les `*.apk`/`*.aab` sont ignorés par git ; ils vivent dans `apk/`.
@@ -256,6 +256,10 @@ l'étape est une **carte flottante** à gauche (`#carPane`, 330 px, hauteur selo
   (`navPlan()` de car.js) à Maps / Waze par `startCarApp(ACTION_NAVIGATE, geo:…&intent=navigation|add_a_stop)`, 3 s entre deux envois :
   A station seule, B destination + arrêt station, C station + arrêt destination, D destination seule. Journal : lignes « ESSAI ».
   `assembleDebug` = « FuelMap essai » (`fr.soaresden.fuelmap.essai`, s'installe à côté).
+  DHU : n'accepte que 800x480 / 1280x720 / 1920x1080 → config/ma_voiture.ini = 1280x720 − marges 87 × 240 = 1193×480 (surface 1193×400
+  avec la barre du bas du DHU). Le panneau de l'hôte prend ~440 px à gauche (zone visible = stable = Rect(440, 92 - 1165, 388)).
+- 1.8.1 (essai) : A envoyé et accepté (journal) ; colonne du guidage à `max(--stable-l, --edge-l)` (elle passait sous le panneau de
+  l'hôte) ; `hostRouting()` = false (plus de fiche de manœuvre de l'hôte en POI → la page affiche la sienne et son ✕).
 État et journalisation : `__fuelmapCar.state()/dump()`. Plein : question « tu viens de faire le plein ? » (fillup.js) à gauche.
 
 ## Téléphone
