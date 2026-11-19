@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Version d'essai : nom distinct sur le téléphone et dans la voiture -->
+    <string name="app_name">FuelMap essai</string>
+    <string name="title_activity_main">FuelMap essai</string>
+</resources>

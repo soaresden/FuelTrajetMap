@@ -39,7 +39,7 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
 ## Règles non négociables
 
 - **versionCode jamais réutilisé** : le Play Console grille un code dès qu'un AAB est téléversé, même en brouillon.
-  Dernier utilisé : **67 (1.7.9)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
+  Dernier utilisé : **68 (1.8.0)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
   de `version` dans `js/config.js`, et du nom de cache dans `sw.js`. Les trois ensemble, toujours.
 - Chaque livraison fournit : l'**AAB** (Play, signé avec la clé d'upload) et un commit. **Plus d'APK** : depuis la 1.5.9 Denis
   installe uniquement via le Play Store (tests internes). Les `*.apk`/`*.aab` sont ignorés par git ; ils vivent dans `apk/`.
@@ -249,6 +249,13 @@ l'étape est une **carte flottante** à gauche (`#carPane`, 330 px, hauteur selo
   (`A.stationHits()` + DOMMatrix de la carte) et prend la plus proche. Fiche station : « 🔄 Actualiser les prix ». Question du plein :
   carte flottante (plus un panneau pleine hauteur) et retirée à plus de 100 m de la station.
   Trafic / routes fermées : toujours rien (piste Bison Futé DATEX II, chantier à part).
+- 1.8.0 (19/11, ESSAI en test interne) : Google Play a refusé la catégorie NAVIGATION (« Catégorie non autorisée » : FuelMap = appli
+  carburant ; critères Navigation non tenus : NF-2 rien d'autre que la carte sur la surface, NF-7 essai de conduite, NF-3/4). Passage en
+  catégorie POI (« parking, charging, and fuel apps ») : MapWithContentTemplate = NOTRE carte sur la surface (permis aux POI) + un panneau
+  de l'hôte ; plus de NavigationManager ni de permission NAVIGATION_TEMPLATES. Le panneau de l'essai propose 4 façons d'envoyer le trajet
+  (`navPlan()` de car.js) à Maps / Waze par `startCarApp(ACTION_NAVIGATE, geo:…&intent=navigation|add_a_stop)`, 3 s entre deux envois :
+  A station seule, B destination + arrêt station, C station + arrêt destination, D destination seule. Journal : lignes « ESSAI ».
+  `assembleDebug` = « FuelMap essai » (`fr.soaresden.fuelmap.essai`, s'installe à côté).
 État et journalisation : `__fuelmapCar.state()/dump()`. Plein : question « tu viens de faire le plein ? » (fillup.js) à gauche.
 
 ## Téléphone

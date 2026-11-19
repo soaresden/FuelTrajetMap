@@ -12,6 +12,11 @@ import androidx.car.app.model.Action;
 import androidx.car.app.model.ActionStrip;
 import androidx.car.app.model.CarColor;
 import androidx.car.app.model.Template;
+import androidx.car.app.model.ItemList;
+import androidx.car.app.model.ListTemplate;
+import androidx.car.app.model.Row;
+import androidx.car.app.navigation.model.MapController;
+import androidx.car.app.navigation.model.MapWithContentTemplate;
 import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.DateTimeWithZone;
 import androidx.car.app.model.Distance;
@@ -25,7 +30,10 @@ import androidx.car.app.navigation.model.TravelEstimate;
 import androidx.car.app.navigation.model.Trip;
 
 /**
- * Écran principal : la carte FuelMap (appli web, mode voiture) sur TOUT l'écran de la voiture, sans carte d'infos
+ * ESSAI catégorie POI (Google a refusé la catégorie Navigation) : MapWithContentTemplate = notre carte (même surface) + un panneau
+ * de l'hôte, ici les variantes de « Y aller » vers Google Maps / Waze. Le guidage maison n'est plus remonté à l'hôte.
+ *
+ * Ancien texte : la carte FuelMap (appli web, mode voiture) sur TOUT l'écran de la voiture, sans carte d'infos
  * de l'hôte. Le NavigationTemplate est le seul modèle plein écran : il n'ajoute que des boutons flottants,
  * d'où la catégorie « navigation » du service. Boutons : « Y aller » vers la station visée par la page
  * (prochain arrêt du trajet, sinon meilleur plein) et la liste des stations proches.
@@ -58,6 +66,68 @@ public class MapScreen extends Screen {
     @NonNull
     @Override
     public Template onGetTemplate() {
+        ItemList.Builder rows = new ItemList.Builder()
+            .addItem(row("A · Station seule", "1er arrêt carburant (ou station choisie)", "A"))
+            .addItem(row("B · Destination + arrêt station", "destination, puis la station ajoutée comme arrêt", "B"))
+            .addItem(row("C · Station + arrêt destination", "station, puis la destination ajoutée comme arrêt", "C"))
+            .addItem(row("D · Destination seule", "sans arrêt carburant", "D"));
+        ListTemplate list = new ListTemplate.Builder().setTitle("Essai Maps / Waze").setSingleList(rows.build()).build();
+        return new MapWithContentTemplate.Builder()
+            .setContentTemplate(list)
+            .setMapController(new MapController.Builder()
+                .setMapActionStrip(new ActionStrip.Builder().addAction(Action.PAN).build()) // pour recevoir les gestes sur la carte
+                .setPanModeListener(inPan -> { })
+                .build())
+            .setActionStrip(new ActionStrip.Builder()
+                .addAction(new Action.Builder().setIcon(myLocation).setOnClickListener(() -> surface.run("window.__fuelmapCar&&window.__fuelmapCar.recenter?window.__fuelmapCar.recenter():window.__fuelmapAPI&&(window.__fuelmapAPI.setFollow(true),window.__fuelmapAPI.locate().catch(function(){}))")).build())
+                .build())
+            .build();
+    }
+    private Row row(String title, String text, String variant) {
+        return new Row.Builder().setTitle(title).addText(text).setOnClickListener(() -> testNav(variant)).build();
+    }
+
+    /** Essai : demande à la page le trajet préparé (arrêts restants + destination), puis l'envoie à l'appli de navigation de la voiture. */
+    private void testNav(String variant) {
+        surface.eval("JSON.stringify(window.__fuelmapCar&&window.__fuelmapCar.navPlan?window.__fuelmapCar.navPlan():null)", v -> {
+            try {
+                Object o = v == null ? null : new org.json.JSONTokener(v).nextValue(); // la page renvoie une chaîne JSON… dans du JSON
+                org.json.JSONObject plan = o instanceof String ? new org.json.JSONObject((String) o) : null;
+                org.json.JSONObject stop = plan != null && plan.optJSONArray("stops") != null && plan.optJSONArray("stops").length() > 0 ? plan.optJSONArray("stops").optJSONObject(0) : null;
+                org.json.JSONObject dest = plan != null ? plan.optJSONObject("dest") : null;
+                Diag.i("FuelMapCar", "ESSAI " + variant + " : plan = " + plan);
+                java.util.List<String> uris = new java.util.ArrayList<>();
+                switch (variant) {
+                    case "A": if (stop != null) uris.add(geo(stop, "navigation")); break;
+                    case "B": if (stop != null && dest != null) { uris.add(geo(dest, "navigation")); uris.add(geo(stop, "add_a_stop")); } break;
+                    case "C": if (stop != null && dest != null) { uris.add(geo(stop, "navigation")); uris.add(geo(dest, "add_a_stop")); } break;
+                    default: if (dest != null) uris.add(geo(dest, "navigation"));
+                }
+                if (uris.isEmpty()) { CarToast.makeText(getCarContext(), "Prépare d'abord un trajet (Trajet › Arrêts) ou choisis une station", CarToast.LENGTH_LONG).show(); return; }
+                sendNav(uris, 0);
+            } catch (Exception e) { Diag.w("FuelMapCar", "ESSAI " + variant + " : " + e); }
+        });
+    }
+    private static String geo(org.json.JSONObject p, String intent) {
+        double lat = p.optDouble("lat"), lon = p.optDouble("lon");
+        return "geo:" + lat + "," + lon + "?q=" + lat + "," + lon + "(" + Uri.encode(p.optString("label", "Arrêt")) + ")&intent=" + intent;
+    }
+    /** Un geo: après l'autre, 3 s d'écart (la 2e demande part alors que l'appli de navigation a déjà pris l'écran). */
+    private void sendNav(java.util.List<String> uris, int i) {
+        if (i >= uris.size()) return;
+        try {
+            getCarContext().startCarApp(new Intent(CarContext.ACTION_NAVIGATE, Uri.parse(uris.get(i))));
+            Diag.i("FuelMapCar", "ESSAI envoyé " + (i + 1) + "/" + uris.size() + " : " + uris.get(i));
+        } catch (Exception e) {
+            Diag.w("FuelMapCar", "ESSAI refusé " + (i + 1) + "/" + uris.size() + " : " + e + " ← " + uris.get(i));
+            try { CarToast.makeText(getCarContext(), "Refusé : " + e.getClass().getSimpleName(), CarToast.LENGTH_LONG).show(); } catch (Exception ignored) { }
+        }
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> sendNav(uris, i + 1), 3000);
+    }
+
+    /** Ancien écran (catégorie NAVIGATION), gardé pour revenir en arrière si l'essai échoue. */
+    @SuppressWarnings("unused")
+    private Template navigationTemplate() {
         NavigationTemplate.Builder b = new NavigationTemplate.Builder();
         // Seulement la fiche de manœuvre (en haut à gauche). Pas de setDestinationTravelEstimate : sa carte « temps restant » en bas à
         // gauche faisait réserver par l'hôte toute la colonne de gauche, et la page se retrouvait poussée vers le milieu. L'arrivée est
@@ -91,16 +161,12 @@ public class MapScreen extends Screen {
             Distance remain = remainKm >= 1 ? Distance.create(remainKm, Distance.UNIT_KILOMETERS) : Distance.create(Math.max(0, remainKm * 1000), Distance.UNIT_METERS);
             estimate = new TravelEstimate.Builder(remain, DateTimeWithZone.create(eta, java.util.TimeZone.getDefault())).setRemainingTimeSeconds((long) Math.max(0, remainMin * 60)).build();
             routing = new RoutingInfo.Builder().setCurrentStep(step, toNext).build();
-            NavigationManager nm = getCarContext().getCarService(NavigationManager.class);
-            if (!navigating) { navigating = true; nm.navigationStarted(); Diag.i("FuelMapCar", "guidage démarré (hôte)"); }
-            nm.updateTrip(new Trip.Builder().addStep(step, estimate).addDestination(new Destination.Builder().setName(o.optString("label", "Station")).build(), estimate).setCurrentRoad(road).build());
-            invalidate();
+            if (!navigating) { navigating = true; Diag.i("FuelMapCar", "guidage de la page (non remonté à l'hôte : catégorie POI)"); }
         } catch (Exception e) { Diag.w("FuelMapCar", "fiche de guidage refusée : " + e + " ← " + json); }
     }
     void stopRouting() {
         routing = null; estimate = null;
-        if (navigating) { navigating = false; try { getCarContext().getCarService(NavigationManager.class).navigationEnded(); } catch (Exception e) { Diag.w("FuelMapCar", "navigationEnded : " + e); } Diag.i("FuelMapCar", "guidage arrêté (hôte)"); }
-        invalidate();
+        navigating = false;
     }
     private static int maneuverType(String k) {
         switch (k) {

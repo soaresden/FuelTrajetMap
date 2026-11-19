@@ -1175,6 +1175,12 @@
     if (dest) { goTrip(); return true; }
     A.toast('Choisis une station ou un trajet d\'abord'); return false;
   }
+  // Pour Android (catégorie POI) : arrêts carburant restants du trajet préparé + destination, à envoyer à Maps / Waze.
+  function navPlan() {
+    var rr = routeRows(), stops = rr ? rr.list.map(function (x) { return { lat: x.s.lat, lon: x.s.lon, label: plainName(x.s) }; }) : [];
+    if (!stops.length && selected) stops = [{ lat: selected.lat, lon: selected.lon, label: plainName(selected) }];
+    return { stops: stops, dest: dest ? { lat: dest.lat, lon: dest.lon, label: short(dest.label) } : null };
+  }
   function target() { // ce que « Y aller » doit viser : la station choisie, sinon la destination du trajet
     if (selected) { var k = A.pick(selected, A.fuelsFor(A.car().fuel)); return { lat: selected.lat, lon: selected.lon, label: plainName(selected) + (k >= 0 ? ' · ' + A.price3(selected.p[k]) + ' €' : '') }; }
     if (dest) return { lat: dest.lat, lon: dest.lon, label: short(dest.label) };
@@ -1207,5 +1213,5 @@
     if (!ready() || !A.addNote(text, town.name)) return;
     log('voiture : note dictée (' + String(text).length + ' caractères)'); A.toast('📝 Note enregistrée'); render();
   }
-  window.__fuelmapCar = { render: render, select: select, pick: pick, setDest: setDest, scroll: scroll, fling: fling, zoom: zoom, state: state, dump: dump, setStep: setStep, target: target, go: goTarget, goTo: function (lat, lon, label) { go([{ lat: +lat, lon: +lon, s: null, stop: false, plain: label || 'Destination', price: '' }]); }, recenter: recenter, stopGuide: stopGuide, skipStop: skipStop, addNote: addNote, lockTest: function (on) { lock.test = !!on; }, __pts: function () { return guide && guide.pts; }, __steps: function () { return guide && guide.steps; } };
+  window.__fuelmapCar = { render: render, select: select, pick: pick, setDest: setDest, scroll: scroll, fling: fling, zoom: zoom, state: state, dump: dump, setStep: setStep, target: target, navPlan: navPlan, go: goTarget, goTo: function (lat, lon, label) { go([{ lat: +lat, lon: +lon, s: null, stop: false, plain: label || 'Destination', price: '' }]); }, recenter: recenter, stopGuide: stopGuide, skipStop: skipStop, addNote: addNote, lockTest: function (on) { lock.test = !!on; }, __pts: function () { return guide && guide.pts; }, __steps: function () { return guide && guide.steps; } };
 })();
