@@ -18,7 +18,7 @@
   // Calcul d'itinéraire : serveur de démonstration OSRM, puis celui de FOSSGIS (association qui héberge l'infrastructure OSM) en secours.
   var OSRM_SERVERS = ['https://router.project-osrm.org/route/v1/driving/', 'https://routing.openstreetmap.de/routed-car/route/v1/driving/'];
   var PHOTON = 'https://photon.komoot.io/api/';
-  var GEOCODERS = ['https://data.geopf.fr/geocodage/search', 'https://api-adresse.data.gouv.fr/search/'];
+  var GEOCODERS = ['https://data.geopf.fr/geocodage/search']; // api-adresse.data.gouv.fr fermée (redirige vers sorry.data.gouv.fr)
   var DATA_TTL_MS = 10 * 60 * 1000;
   var DETOUR_FACTOR = 1.35;      // route réelle vs vol d'oiseau
   var EXIT_OVERHEAD_KM = 1.0;    // sortie / retour sur l'axe pour une station hors autoroute

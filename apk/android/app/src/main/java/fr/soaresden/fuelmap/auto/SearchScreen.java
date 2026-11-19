@@ -58,7 +58,8 @@ public class SearchScreen extends Screen {
         new Thread(() -> {
             List<String[]> out = new ArrayList<>(); String err = null;
             try {
-                String body = FuelData.fetch("https://api-adresse.data.gouv.fr/search/?limit=6&q=" + Uri.encode(q.trim()));
+                // Géoplateforme de l'IGN : api-adresse.data.gouv.fr est fermée (redirection vers sorry.data.gouv.fr, « HTTP 302 »), même format
+                String body = FuelData.fetch("https://data.geopf.fr/geocodage/search?limit=6&q=" + Uri.encode(q.trim()));
                 JSONArray feats = new JSONObject(body).getJSONArray("features");
                 for (int i = 0; i < feats.length(); i++) {
                     JSONObject f = feats.getJSONObject(i), p = f.getJSONObject("properties");

@@ -39,7 +39,7 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
 ## Règles non négociables
 
 - **versionCode jamais réutilisé** : le Play Console grille un code dès qu'un AAB est téléversé, même en brouillon.
-  Dernier utilisé : **69 (1.8.1)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
+  Dernier utilisé : **70 (1.8.2)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
   de `version` dans `js/config.js`, et du nom de cache dans `sw.js`. Les trois ensemble, toujours.
 - Chaque livraison fournit : l'**AAB** (Play, signé avec la clé d'upload) et un commit. **Plus d'APK** : depuis la 1.5.9 Denis
   installe uniquement via le Play Store (tests internes). Les `*.apk`/`*.aab` sont ignorés par git ; ils vivent dans `apk/`.
@@ -260,6 +260,10 @@ l'étape est une **carte flottante** à gauche (`#carPane`, 330 px, hauteur selo
   avec la barre du bas du DHU). Le panneau de l'hôte prend ~440 px à gauche (zone visible = stable = Rect(440, 92 - 1165, 388)).
 - 1.8.1 (essai) : A envoyé et accepté (journal) ; colonne du guidage à `max(--stable-l, --edge-l)` (elle passait sous le panneau de
   l'hôte) ; `hostRouting()` = false (plus de fiche de manœuvre de l'hôte en POI → la page affiche la sienne et son ✕).
+- 1.8.2 (essai) : api-adresse.data.gouv.fr FERMÉE (302 vers sorry.data.gouv.fr) → recherche voiture (SearchScreen.java), suggestions
+  (app.js GEOCODERS) et commune (car.js) sur la Géoplateforme IGN `data.geopf.fr/geocodage/search|reverse` (même format).
+  Décision de Denis (19/11) : HYBRIDE — téléphone = notre guidage + zones de radar gyrophare ; voiture (POI) = FuelMap prépare le trajet
+  et les arrêts, Maps / Waze guide ; dans la voiture pas d'animation (SA-1 : zones en couleurs fixes) ni de voix de guidage (DD-1).
 État et journalisation : `__fuelmapCar.state()/dump()`. Plein : question « tu viens de faire le plein ? » (fillup.js) à gauche.
 
 ## Téléphone

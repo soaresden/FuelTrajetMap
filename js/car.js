@@ -1115,7 +1115,7 @@
     town.busy = true; town.at = { lat: f.lat, lon: f.lon }; town.t = Date.now();
     var q = '?lon=' + f.lon.toFixed(5) + '&lat=' + f.lat.toFixed(5) + '&limit=1';
     var fr = function (base) { return fetch(base + q).then(function (r) { return r.json(); }).then(function (j) { var p = j.features && j.features[0] && j.features[0].properties; if (!p || !p.city) throw new Error('vide'); return p.city; }); };
-    fr('https://data.geopf.fr/geocodage/reverse').catch(function () { return fr('https://api-adresse.data.gouv.fr/reverse/'); })
+    fr('https://data.geopf.fr/geocodage/reverse')
       .catch(function () { return fetch('https://photon.komoot.io/reverse' + q + '&lang=fr').then(function (r) { return r.json(); }).then(function (j) { var p = j.features && j.features[0] && j.features[0].properties; return p ? p.city || p.town || p.village || p.name || '' : ''; }); })
       .then(function (n) { if (n && n !== town.name) { town.name = n; log('voiture : commune ' + n); render(); } }, function () { })
       .then(function () { town.busy = false; });
