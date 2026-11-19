@@ -39,7 +39,7 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
 ## Règles non négociables
 
 - **versionCode jamais réutilisé** : le Play Console grille un code dès qu'un AAB est téléversé, même en brouillon.
-  Dernier utilisé : **71 (1.8.3)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
+  Dernier utilisé : **72 (1.8.4)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
   de `version` dans `js/config.js`, et du nom de cache dans `sw.js`. Les trois ensemble, toujours.
 - Chaque livraison fournit : l'**AAB** (Play, signé avec la clé d'upload) et un commit. **Plus d'APK** : depuis la 1.5.9 Denis
   installe uniquement via le Play Store (tests internes). Les `*.apk`/`*.aab` sont ignorés par git ; ils vivent dans `apk/`.
@@ -272,6 +272,14 @@ l'étape est une **carte flottante** à gauche (`#carPane`, 330 px, hauteur selo
   redessin au plus toutes les 1,5 s). « Y aller » de la page (fiche station, étape Arrêts) → `AndroidAuto.navPlan` → Maps / Waze
   (prochain arrêt, sinon destination ; après le plein, nouveau « Y aller » pour la suite). Captures de l'écran voiture sans le DHU :
   `adb exec-out screencap -p -d <id>` (id de « FuelMapCar » dans `dumpsys SurfaceFlinger --display-id`).
+- 1.8.4 (essai) : essai B = Maps prend la destination puis le 2e envoi REMPLACE le trajet (`intent=add_a_stop` n'ajoute pas d'étape).
+  Donc idée de Denis : étape Arrêts (voiture) = liste numérotée, chaque ligne envoie SON morceau à Maps : « 1 · Trajet complet »
+  (`FULL_TRIP` de car.js, variante E en attendant les essais), « 2 · 1er arrêt », …, « N · 🏁 destination » (`data-send`).
+  Essais du panneau 🧪 : E = lien https://www.google.com/maps/dir/?api=1&destination=…&waypoints=…&dir_action=navigate envoyé à l'hôte
+  (ACTION_NAVIGATE), F = `google.navigation:q=…&waypoints=a|b`, G = le lien E ouvert sur le TÉLÉPHONE. Waze : aucune étape possible par
+  lien. Panneau de l'hôte : 🧭 Y aller (prochain arrêt), 🗺️ Mon trajet (`tripView()` : trajet entier à l'écran), ⛽ Stations autour
+  (▼ min · ▲ max de la vue), 🚨 Pénurie, 🧪 Essai ; « Chercher » retiré (déjà dans Trajet › Destination).
+  Navigateur : la bande vide de 440 px à gauche (carStable/carInsets 440) SIMULE le panneau de l'hôte ; dans la voiture il la recouvre.
 État et journalisation : `__fuelmapCar.state()/dump()`. Plein : question « tu viens de faire le plein ? » (fillup.js) à gauche.
 
 ## Téléphone

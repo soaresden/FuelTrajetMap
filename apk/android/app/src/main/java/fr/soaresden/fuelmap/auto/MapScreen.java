@@ -75,11 +75,10 @@ public class MapScreen extends Screen {
         // Lignes et titres TOUJOURS identiques (sinon l'hôte compte un nouvel écran) ; seuls les sous-titres bougent.
         ItemList.Builder rows = new ItemList.Builder()
             .addItem(row("🧭 Y aller avec Maps / Waze", pGo, () -> surface.eval("JSON.stringify(window.__fuelmapCar&&window.__fuelmapCar.navPlan?window.__fuelmapCar.navPlan():null)", v -> sendPlan(unquote(v), null))))
-            .addItem(row("🗺️ Mon trajet", pTrip, () -> page("openMode('route')")))
-            .addItem(row("🔍 Chercher une adresse", "Clavier ou voix", this::openSearch))
+            .addItem(row("🗺️ Mon trajet", pTrip, () -> page("tripView()")))
             .addItem(row("⛽ Stations autour", pNear, () -> page("openMode('map','list')")))
             .addItem(row("🚨 Pénurie", "Les stations les plus sûres autour de moi", () -> page("openMode('shortage')")))
-            .addItem(row("🧪 Essai : arrêts dans Maps / Waze", "Variantes A · B · C · D", () -> getScreenManager().push(new EssaiScreen())));
+            .addItem(row("🧪 Essai : trajet complet dans Maps", "Variantes A · E · F · G", () -> getScreenManager().push(new EssaiScreen())));
         ListTemplate list = new ListTemplate.Builder().setTitle("FuelMap").setSingleList(rows.build()).build();
         return new MapWithContentTemplate.Builder()
             .setContentTemplate(list)
@@ -127,11 +126,16 @@ public class MapScreen extends Screen {
             org.json.JSONObject dest = plan != null ? plan.optJSONObject("dest") : null;
             Diag.i("FuelMapCar", "Y aller " + (variant == null ? "" : "(essai " + variant + ") ") + ": plan = " + plan);
             java.util.List<String> uris = new java.util.ArrayList<>();
+            if (variant == null && plan != null && plan.has("variant")) variant = plan.optString("variant"); // « Trajet complet » de la page
             String v = variant != null ? variant : stop != null ? "A" : "D";
             switch (v) {
                 case "A": if (stop != null) uris.add(geo(stop, "navigation")); break;
                 case "B": if (stop != null && dest != null) { uris.add(geo(dest, "navigation")); uris.add(geo(stop, "add_a_stop")); } break;
                 case "C": if (stop != null && dest != null) { uris.add(geo(stop, "navigation")); uris.add(geo(dest, "add_a_stop")); } break;
+                // B (19/11) : Maps prend la destination, puis le 2e envoi REMPLACE le trajet (pas d'ajout d'étape) → tout en un seul envoi :
+                case "E": if (stop != null && dest != null) uris.add(dirUrl(st, dest)); break;                     // lien Google Maps « itinéraire » avec étape, à l'hôte
+                case "F": if (stop != null && dest != null) uris.add("google.navigation:q=" + ll(dest) + "&waypoints=" + lls(st, "|") + "&mode=d"); break; // ancien format Maps + étapes
+                case "G": if (stop != null && dest != null) { phoneDir(st, dest); return; } break;                 // même lien que E, ouvert sur le TÉLÉPHONE
                 default: if (dest != null) uris.add(geo(dest, "navigation"));
             }
             if (uris.isEmpty()) {
@@ -143,7 +147,33 @@ public class MapScreen extends Screen {
         } catch (Exception e) { Diag.w("FuelMapCar", "Y aller : " + e); }
     }
 
-    /** Écran d'essai (temporaire) : les 4 façons d'envoyer arrêt + destination, pour voir ce que Maps / Waze acceptent. */
+    private static String ll(org.json.JSONObject p) { return p.optDouble("lat") + "," + p.optDouble("lon"); }
+    /** Tous les arrêts, séparés par sep (« | » pour Maps). */
+    private static String lls(org.json.JSONArray st, String sep) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < st.length(); i++) { if (i > 0) b.append(sep); b.append(ll(st.optJSONObject(i))); }
+        return b.toString();
+    }
+    private static String dirUrl(org.json.JSONArray stops, org.json.JSONObject dest) {
+        return "https://www.google.com/maps/dir/?api=1&destination=" + ll(dest) + "&waypoints=" + Uri.encode(lls(stops, "|"), ",") + "&travelmode=driving&dir_action=navigate";
+    }
+    /** Essai G : l'itinéraire avec étape ouvert dans Maps sur le téléphone ; dans la voiture, Maps devrait reprendre ce guidage. */
+    private void phoneDir(org.json.JSONArray stops, org.json.JSONObject dest) {
+        String u = dirUrl(stops, dest);
+        try {
+            android.content.Context app = getCarContext().getApplicationContext();
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(u)).setPackage("com.google.android.apps.maps").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            android.os.Bundle opts = android.app.ActivityOptions.makeBasic().setLaunchDisplayId(android.view.Display.DEFAULT_DISPLAY).toBundle();
+            app.startActivity(i, opts);
+            Diag.i("FuelMapCar", "essai G : lien ouvert sur le téléphone " + u);
+            CarToast.makeText(getCarContext(), "Ouvert dans Maps sur le téléphone : touche l'icône Maps de la voiture", CarToast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Diag.w("FuelMapCar", "essai G refusé : " + e + " ← " + u);
+            CarToast.makeText(getCarContext(), "G refusé : " + e.getClass().getSimpleName(), CarToast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Écran d'essai (temporaire) : les façons d'envoyer arrêt + destination, pour voir ce que Maps / Waze acceptent. */
     private class EssaiScreen extends Screen {
         EssaiScreen() { super(MapScreen.this.getCarContext()); }
         private Row r(String title, String text, String v) {
@@ -152,10 +182,10 @@ public class MapScreen extends Screen {
         }
         @NonNull @Override public Template onGetTemplate() {
             return new ListTemplate.Builder().setTitle("Essai Maps / Waze").setHeaderAction(Action.BACK).setSingleList(new ItemList.Builder()
-                .addItem(r("A · Station seule", "1er arrêt carburant (ou station choisie)", "A"))
-                .addItem(r("B · Destination + arrêt station", "destination, puis la station ajoutée comme arrêt", "B"))
-                .addItem(r("C · Station + arrêt destination", "station, puis la destination ajoutée comme arrêt", "C"))
-                .addItem(r("D · Destination seule", "sans arrêt carburant", "D")).build()).build();
+                .addItem(r("A · Station seule", "ce que fait « Y aller » aujourd'hui", "A"))
+                .addItem(r("E · Lien Maps avec étape", "station + destination en un seul envoi", "E"))
+                .addItem(r("F · google.navigation avec étape", "station + destination en un seul envoi", "F"))
+                .addItem(r("G · Lien Maps ouvert sur le téléphone", "puis toucher Maps dans la voiture", "G")).build()).build();
         }
     }
     private static String geo(org.json.JSONObject p, String intent) {
