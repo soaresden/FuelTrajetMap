@@ -40,6 +40,14 @@
   function dur(dm) { dm = Math.round(dm); return dm >= 60 ? Math.floor(dm / 60) + ' h ' + ('0' + dm % 60).slice(-2) : dm + ' min'; }
   function km(d) { return d < 1 ? Math.round(d * 1000 / 10) * 10 + ' m' : A.num(d, d < 10 ? 1 : 0) + ' km'; }
   function idx(st) { var fl = FLOWS[mode]; for (var i = 0; i < fl.length; i++) if (fl[i][0] === st) return i; return 0; }
+  // Boutons de l'hôte en haut à droite. Catégorie POI (depuis la 1.8.0) : seulement « ma position » (~110 px) ; c'était ~430 px
+  // avec la barre de l'ancien écran de navigation (Y aller, Arrêter…), d'où la colonne et les cadres qui commençaient au quart de l'écran.
+  var HOSTBTN = 120;
+  // taille des textes (🎨 Thème) : mémorisée pour la voiture seulement
+  var FONTS = [1, 1.15, 1.3, 1.5], fontK = 1;
+  try { fontK = +localStorage.getItem('fuelmap-carfont') || 1; } catch (e) { }
+  function applyFont() { document.documentElement.style.setProperty('--cfs', fontK); }
+  applyFont();
   function panelStep() { return step !== 'map' && step !== 'guide'; } // étapes qui ont une carte flottante à gauche
 
   // ---- stations de la zone affichée : ouvertes, sans rupture, colorées du vert (moins cher) au rouge (plus cher)
@@ -147,7 +155,7 @@
     // Les boutons de l'hôte, en haut à droite, prennent ≈ 430 px. Pas la place (écran partagé avec le lecteur) : version compacte
     // « ‹ 2/4 Réservoir ✕ » (le mode se voit dans la colonne) ; et seulement si même ça ne tient pas, les bulles passent dessous.
     var csr = getComputedStyle(document.documentElement), rgt = Math.max(parseFloat(csr.getPropertyValue('--stable-r')) || 0, parseFloat(csr.getPropertyValue('--safe-r')) || 0);
-    var room = innerWidth - rgt - steps.getBoundingClientRect().left - 320; // « Arrêter » + ma position (~300 px), au bord droit de la partie carte (pas de l'écran)
+    var room = innerWidth - rgt - steps.getBoundingClientRect().left - HOSTBTN; // « Arrêter » + ma position (~300 px), au bord droit de la partie carte (pas de l'écran)
     if (steps.scrollWidth > room && fl.length > 1) steps.innerHTML = (cur > 0 ? '<button class="cstep cback" data-step="' + fl[cur - 1][0] + '" aria-label="Étape précédente">‹</button>' : '') +
       '<span class="cstep on">' + (cur + 1) + '/' + fl.length + ' ' + fl[cur][1] + '</span><button class="cstx" data-step="close" aria-label="Fermer">✕</button>';
     document.documentElement.classList.toggle('csteps-low', steps.scrollWidth > room);
@@ -210,7 +218,7 @@
     var show = panelStep(); pane.classList.toggle('open', show);
     var wide = show && (step === 'setup' && !wheel || step === 'pick') && innerWidth >= 900; document.documentElement.classList.toggle('cpane-wide', wide); // Ma voiture : deux colonnes, tout tient sans défiler
     var pl = (nav.on ? Math.max(rail.getBoundingClientRect().right, 0) : rail.getBoundingClientRect().right) + 8; // carte flottante sous les boutons de l'hôte si elle atteint leur zone
-    document.documentElement.classList.toggle('cpane-low', show && pl + (wide ? 620 : 330) > innerWidth - 430); document.documentElement.classList.toggle('carpane-open', show);
+    document.documentElement.classList.toggle('cpane-low', show && pl + pane.offsetWidth > innerWidth - HOSTBTN); document.documentElement.classList.toggle('carpane-open', show);
     if (!selected && selMarker) { try { selMarker.remove(); } catch (e) { } selMarker = null; window.__carSel = null; A.refreshMap(); } // plus de station choisie : plus de marqueur
     if (!show) { listEl = null; return; }
     var c = A.car(), head = '', body = '', foot = '', fuelLabel = A.FUELS[A.FUEL_INDEX[c.fuel]].label;
@@ -332,7 +340,8 @@
       var thm = function (dark) { return '<div class="cthemes">' + Object.keys(T).filter(function (k2) { return !!T[k2].dark === dark && (!T[k2].perso || okP); }).map(function (k2) {
         var t = T[k2], on = auto ? k2 === (au.day || 'jour') || k2 === (au.night || 'nuit') : k2 === A.state.theme;
         return '<button class="cth' + (on ? ' on' : '') + '" data-theme="' + k2 + '" style="background:' + t.bg + ';color:' + t.text + ';border-color:' + (on ? t.accent : t.line) + '"><i style="background:' + t.accent + '"></i>' + t.emoji + ' ' + t.name + (auto && on ? (dark ? ' · nuit' : ' · jour') : '') + '</button>'; }).join('') + '</div>'; };
-      body = '<div class="cmode2"><button class="copt' + (auto ? '' : ' on') + '" data-tmode="static">Statique</button><button class="copt' + (auto ? ' on' : '') + '" data-tmode="auto">🌗 Automatique</button></div>' +
+      body = '<div class="cadj cfont"><span>🔠 Taille des textes</span><button data-cfs="-1" aria-label="Plus petit">A−</button><b>' + Math.round(fontK * 100) + ' %</b><button data-cfs="1" aria-label="Plus grand">A+</button></div>' +
+        '<div class="cmode2"><button class="copt' + (auto ? '' : ' on') + '" data-tmode="static">Statique</button><button class="copt' + (auto ? ' on' : '') + '" data-tmode="auto">🌗 Automatique</button></div>' +
         '<div class="c2col"><div><div class="ctg">☀️ Clairs' + (auto ? ' · le jour' : '') + '</div>' + thm(false) + '</div><div><div class="ctg">🌙 Sombres' + (auto ? ' · la nuit' : '') + '</div>' + thm(true) + '</div></div>' +
         (okP ? '<div class="cnote ctip">✏️ Les couleurs de ✨ Perso clair et 🌟 Perso sombre se choisissent sur le téléphone : bouton 🎨 de la carte, puis ✏️ sur le thème.</div>' : '');
     }
@@ -1021,7 +1030,11 @@
       A.updateCar({ color: hslHex(wheel.h, wheel.s, wheel.l), paint: 'Couleur perso' }); render(); return;
     }
     if ((t = e.target.closest('[data-ccolor]'))) { A.updateCar({ color: t.getAttribute('data-ccolor'), paint: t.getAttribute('data-cname') }); render(); return; }
-    if ((t = e.target.closest('[data-theme]'))) { A.setTheme(t.getAttribute('data-theme')); render(); return; }
+    if ((t = e.target.closest('button[data-theme]'))) { A.setTheme(t.getAttribute('data-theme')); render(); return; }
+    if ((t = e.target.closest('[data-cfs]'))) {
+      var fi = FONTS.indexOf(fontK); if (fi < 0) fi = 0; fi = Math.max(0, Math.min(FONTS.length - 1, fi + +t.getAttribute('data-cfs')));
+      fontK = FONTS[fi]; try { localStorage.setItem('fuelmap-carfont', String(fontK)); } catch (err) { } applyFont(); render(); return;
+    }
     if ((t = e.target.closest('[data-tmode]'))) { A.setThemeAuto(t.getAttribute('data-tmode') === 'auto'); render(); return; }
     if ((t = e.target.closest('[data-sid]'))) { var s = A.stations.filter(function (x) { return String(x.id) === t.getAttribute('data-sid'); })[0]; if (s) pick(s); }
   });

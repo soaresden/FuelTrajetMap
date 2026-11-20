@@ -39,7 +39,7 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
 ## Règles non négociables
 
 - **versionCode jamais réutilisé** : le Play Console grille un code dès qu'un AAB est téléversé, même en brouillon.
-  Dernier utilisé : **72 (1.8.4)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
+  Dernier utilisé : **73 (1.8.5)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
   de `version` dans `js/config.js`, et du nom de cache dans `sw.js`. Les trois ensemble, toujours.
 - Chaque livraison fournit : l'**AAB** (Play, signé avec la clé d'upload) et un commit. **Plus d'APK** : depuis la 1.5.9 Denis
   installe uniquement via le Play Store (tests internes). Les `*.apk`/`*.aab` sont ignorés par git ; ils vivent dans `apk/`.
@@ -280,6 +280,14 @@ l'étape est une **carte flottante** à gauche (`#carPane`, 330 px, hauteur selo
   lien. Panneau de l'hôte : 🧭 Y aller (prochain arrêt), 🗺️ Mon trajet (`tripView()` : trajet entier à l'écran), ⛽ Stations autour
   (▼ min · ▲ max de la vue), 🚨 Pénurie, 🧪 Essai ; « Chercher » retiré (déjà dans Trajet › Destination).
   Navigateur : la bande vide de 440 px à gauche (carStable/carInsets 440) SIMULE le panneau de l'hôte ; dans la voiture il la recouvre.
+- 1.8.5 : Denis valide la 1.8.4 (« tout marche », Maps prend bien le relais). Colonne / bulles / carte flottante remontées en haut :
+  `--ctop` = min(stable-t, 12 px) (l'ancienne formule suivait stable-l = 440 → 92 px) et `HOSTBTN` (car.js) = 120 px de boutons de l'hôte
+  en haut à droite (POI : seulement « ma position » ; c'était 430 avec la barre de navigation) pour `cpane-low` et la place des bulles.
+  🎨 Thème › « 🔠 Taille des textes » 100 / 115 / 130 / 150 % (`localStorage['fuelmap-carfont']` → `--cfs`) : `zoom` sur le CONTENU de
+  #carPane, #carSteps, #carTown, #carFavs, #carNext, #fillSheet (jamais sur ces cadres positionnés), carte flottante élargie d'autant.
+  BOGUE depuis la 1.5.9 : `<html data-theme="nuit">` → `closest('[data-theme]')` du clic de la carte flottante attrapait la racine pour
+  TOUT toucher non reconnu avant lui (lignes de station des listes : rien ne se passait) → `closest('button[data-theme]')`. Ne jamais
+  chercher par `closest('[data-x]')` un attribut que la racine porte (data-theme, data-dark, data-aa, data-plus, data-carui).
 État et journalisation : `__fuelmapCar.state()/dump()`. Plein : question « tu viens de faire le plein ? » (fillup.js) à gauche.
 
 ## Téléphone

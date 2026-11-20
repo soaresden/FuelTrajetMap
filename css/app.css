@@ -385,7 +385,7 @@ html.crot .fresh-ring { transform: rotate(calc(-1 * var(--nav-rot, 0deg))); }
 
 /* ===== Écran Android Auto (js/car.js) : façon Waze / Google Maps — colonne fine à gauche, la carte partout ailleurs,
    bulles d'étapes en haut, contenu de l'étape dans une carte flottante ===== */
-:root { --carpane: 330px; --rail: 60px; --stable-t: var(--safe-t); --stable-b: var(--safe-b); --stable-l: var(--safe-l); --cleft: calc(var(--stable-l) + var(--rail) + 8px); --ctop: min(var(--stable-t), max(var(--stable-l), 10px)); } /* haut de la colonne de gauche : les boutons de l hôte sont en haut à DROITE, mais sa zone stable (un rectangle) retire toute la bande du haut */
+:root { --carpane: 330px; --rail: 60px; --stable-t: var(--safe-t); --stable-b: var(--safe-b); --stable-l: var(--safe-l); --cleft: calc(var(--stable-l) + var(--rail) + 8px); --ctop: min(var(--stable-t), 12px); } /* haut de la colonne de gauche : les boutons de l hôte sont en haut à DROITE, mais sa zone stable (un rectangle) retire toute la bande du haut */
 html[data-carui] #topbar, html[data-carui] #statbar, html[data-carui] #tabs, html[data-carui] #panel, html[data-carui] #hud, html[data-carui] #loader, html[data-carui] .leaflet-control-container { display: none !important; }
 html[data-carui], html[data-carui] body { background: var(--map-bg); }
 html[data-carui] #map { left: calc(var(--stable-l) + var(--rail)) !important; top: 0; bottom: 0; right: 0; background: var(--map-bg); }
@@ -861,3 +861,11 @@ html.crot .cdest-marker { transform: translate(-50%, -26px) rotate(calc(-1 * var
 #carVoice .cvv span { flex: 1; text-align: center; font-size: 15px; }
 #carVoice .cvv [data-vt] { font-size: 15px; padding: 0 12px; }
 #carVoice .cvn { margin: 0; font-size: 12px; line-height: 1.3; color: var(--muted); }
+
+/* 1.8.5 : taille des textes de la voiture (🎨 Thème › Taille des textes). Le zoom porte sur le CONTENU des cadres, jamais sur les
+   cadres positionnés eux-mêmes (sinon leurs positions seraient agrandies aussi). La carte flottante s'élargit d'autant. */
+html[data-carui] #carPane > *, html[data-carui] #carSteps > *, html[data-carui] #carTown > *, html[data-carui] #carFavs > *, html[data-carui] #carNext > *, html[data-carui] #fillSheet > * { zoom: var(--cfs, 1); }
+html[data-carui] { --carpane: calc(330px * var(--cfs, 1)); }
+html[data-carui].cpane-wide #carPane { width: min(calc(620px * var(--cfs, 1)), calc(100vw - var(--cleft) - 16px)); }
+html[data-carui].carnav #carPane, html[data-carui] #carPane { max-width: calc(100vw - var(--cleft) - 16px); }
+.cfont { margin-bottom: 8px; }
