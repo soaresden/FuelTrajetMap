@@ -1246,7 +1246,7 @@
     if (dest) { if (aaNav({ stops: [], dest: { lat: dest.lat, lon: dest.lon, label: short(dest.label) } })) quiet(function () { go([destWp()]); }); return; }
     A.toast('Choisis d\'abord une station, ou prépare un trajet (🧭)');
   }
-  var FULL_TRIP = 'E'; // façon d'envoyer arrêts + destination d'un coup (essais E / F / G en cours)
+  var FULL_TRIP = 'E'; // façon d'envoyer arrêts + destination d'un coup : lien Google Maps « itinéraire » avec étapes (validé en 1.8.4)
   function aaHere() { return !!(window.AndroidAuto && window.AndroidAuto.navPlan); }
   // Panneau de l'hôte (à gauche, obligatoire en POI) : lignes FIXES (l'hôte compte chaque changement de structure, 5 max),
   // seuls les sous-titres suivent la page.

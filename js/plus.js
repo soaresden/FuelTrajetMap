@@ -124,7 +124,7 @@
   function checkCode(raw) {
     var n = norm(raw); if (n.length < 8) { toast('Code trop court'); return; }
     sha256('fuelmap-beta:' + n).then(function (h) {
-      if (BETA.indexOf(h) >= 0) { ls('fuelmap-beta', h); $('plusCodeIn').value = ''; $('plusCodeBox').hidden = true; paywall(false); publish(); toast('🎉 Code accepté : FuelMap Plus est débloqué, merci de tester !'); if (pending) { var fn = pending; pending = null; fn(); } return; }
+      if (BETA.indexOf(h) >= 0) { ls('fuelmap-beta', h); $('plusCodeIn').value = ''; $('plusCodeBox').hidden = true; paywall(false); publish(); toast('🎉 Code accepté : FuelMap Plus est débloqué !'); if (pending) { var fn = pending; pending = null; fn(); } return; }
       toast('Code inconnu de FuelMap : on essaie sur Google Play'); try { window.open('https://play.google.com/redeem?code=' + encodeURIComponent(n), '_system'); } catch (e) { }
     }).catch(function () { toast('Vérification du code impossible sur cet appareil'); });
   }
@@ -137,7 +137,7 @@
     el.className = 'pcard ' + s;
     el.innerHTML = s === 'free' ? '<div class="ph"><span class="pbadge">Plus</span><b>FuelMap Plus</b></div><p>L\'écran de la voiture (Android Auto), 12 curseurs de plus, tes thèmes perso et l\'analyse du carnet. <b>7 jours d\'essai gratuit.</b></p><button class="primary" data-plusopen="promo">Découvrir FuelMap Plus</button>'
       : s === 'trial' ? '<div class="ph"><span class="pbadge">Trial</span><b>Essai FuelMap Plus</b></div><p>Tout est débloqué pendant encore <b>' + trialDays() + ' jour' + (trialDays() > 1 ? 's' : '') + '</b>. L\'abonnement continue ensuite, sauf résiliation dans le Play Store.</p><button class="secondary" id="plusManage">Gérer l\'abonnement</button>'
-        : beta() ? '<div class="ph"><span class="pbadge">Plus</span><b>FuelMap Plus · bêta-testeur</b></div><p>Accès offert, sans limite de durée. Merci de tester FuelMap !</p>'
+        : beta() ? '<div class="ph"><span class="pbadge">Plus</span><b>FuelMap Plus</b></div><p>Débloqué par un code, sans limite de durée. Il suit ta sauvegarde (Véhicules › 💾) : sur un nouveau téléphone, restaure-la, ou tape le même code.</p>'
         : '<div class="ph"><span class="pbadge">Plus</span><b>FuelMap Plus</b></div><p>Merci ! Tout est débloqué.</p><button class="secondary" id="plusManage">Gérer l\'abonnement</button>';
   }
 

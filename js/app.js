@@ -1304,7 +1304,10 @@
   // changement. Restaurer : depuis ce dossier ou depuis n'importe quel fichier. Navigateur : exporter / importer le fichier.
   var backupFolder = null, backupTimer = null;
   function BK() { return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Backup; }
-  function backupPayload() { return JSON.stringify({ app: 'FuelMap', format: 1, savedAt: new Date().toISOString(), version: (window.FUELMAP_CONFIG || {}).version || '', state: state }); }
+  function backupPayload() {
+    var code = null; try { code = localStorage.getItem('fuelmap-beta'); } catch (e) { }
+    return JSON.stringify({ app: 'FuelMap', format: 1, savedAt: new Date().toISOString(), version: (window.FUELMAP_CONFIG || {}).version || '', state: state, plusCode: code || undefined });
+  }
   function lastBackup() { try { return +localStorage.getItem('fuelmap-lastbackup') || 0; } catch (e) { return 0; } }
   function backupNow(silent) {
     var P = BK(); if (!P || !backupFolder) return Promise.resolve();
@@ -1318,7 +1321,10 @@
     var when = j.savedAt ? new Date(j.savedAt).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
     if (ask && state.cars.length && !window.confirm('Remplacer toutes tes données actuelles par la sauvegarde' + (when ? ' du ' + when : '') + ' ? (' + st.cars.length + ' véhicule(s), ' + ((st.fillups || []).length) + ' plein(s), ' + ((st.notes || []).length) + ' note(s))')) return;
     try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch (e) { toast('⚠️ Restauration impossible'); return; }
-    toast('♻️ Sauvegarde restaurée'); setTimeout(function () { location.reload(); }, 700);
+    // code FuelMap Plus de l'ancien téléphone (empreinte ; plus.js la vérifie contre sa liste au démarrage)
+    var pc = j && typeof j.plusCode === 'string' && /^[0-9a-f]{64}$/.test(j.plusCode) ? j.plusCode : null;
+    if (pc) try { if (!localStorage.getItem('fuelmap-beta')) localStorage.setItem('fuelmap-beta', pc); } catch (e) { }
+    toast('♻️ Sauvegarde restaurée' + (pc ? ', FuelMap Plus compris' : '')); setTimeout(function () { location.reload(); }, 700);
   }
   function renderObBackup() { // accueil, étape 5 : où FuelMap gardera sa copie (appli Android seulement)
     var box = $('obBk'); if (!box) return; box.hidden = !BK(); if (box.hidden) return;

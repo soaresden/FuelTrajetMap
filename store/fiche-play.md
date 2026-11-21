@@ -159,7 +159,7 @@ Si la revue refuse la catégorie navigation, repli possible en « points d'inté
 
 ## 5. Version (Tests → Test interne, puis Production)
 
-AAB : `apk/FuelMap-1.8.7.aab` (versionCode 75). **Nom de la version** : `1.8.7`
+AAB : `apk/FuelMap-1.8.8.aab` (versionCode 76). **Nom de la version** : `1.8.8`
 
 **Notes de version** (500 max) :
 
@@ -171,7 +171,7 @@ AAB : `apk/FuelMap-1.8.7.aab` (versionCode 75). **Nom de la version** : `1.8.7`
 • Belgique : ~3 000 stations, avec le prix maximum officiel du jour
 • Zones de radar toujours visibles sur la carte, même dézoomée
 • Taille des textes réglable dans la voiture (Thème)
-• Bêta-testeurs : saisis ton code dans FuelMap Plus › « J'ai un code »
+• Nouveau téléphone : FuelMap Plus revient avec ta sauvegarde
 </fr-FR>
 ```
 

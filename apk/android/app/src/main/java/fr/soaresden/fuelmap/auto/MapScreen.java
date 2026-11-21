@@ -77,8 +77,7 @@ public class MapScreen extends Screen {
             .addItem(row("🧭 Y aller avec Maps / Waze", pGo, () -> page("hostGo()"))) // la page envoie (appli choisie) ET suit le trajet sans voix
             .addItem(row("🗺️ Mon trajet", pTrip, () -> page("tripView()")))
             .addItem(row("⛽ Stations autour", pNear, () -> page("openMode('map','list')")))
-            .addItem(row("🚨 Pénurie", "Les stations les plus sûres autour de moi", () -> page("openMode('shortage')")))
-            .addItem(row("🧪 Essai : trajet complet dans Maps", "Variantes A · E · F · G", () -> getScreenManager().push(new EssaiScreen())));
+            .addItem(row("🚨 Pénurie", "Les stations les plus sûres autour de moi", () -> page("openMode('shortage')")));
         ListTemplate list = new ListTemplate.Builder().setTitle("FuelMap").setSingleList(rows.build()).build();
         return new MapWithContentTemplate.Builder()
             .setContentTemplate(list)
@@ -177,21 +176,6 @@ public class MapScreen extends Screen {
         }
     }
 
-    /** Écran d'essai (temporaire) : les façons d'envoyer arrêt + destination, pour voir ce que Maps / Waze acceptent. */
-    private class EssaiScreen extends Screen {
-        EssaiScreen() { super(MapScreen.this.getCarContext()); }
-        private Row r(String title, String text, String v) {
-            return new Row.Builder().setTitle(title).addText(text).setOnClickListener(() ->
-                surface.eval("JSON.stringify(window.__fuelmapCar&&window.__fuelmapCar.navPlan?window.__fuelmapCar.navPlan():null)", x -> sendPlan(unquote(x), v))).build();
-        }
-        @NonNull @Override public Template onGetTemplate() {
-            return new ListTemplate.Builder().setTitle("Essai Maps / Waze").setHeaderAction(Action.BACK).setSingleList(new ItemList.Builder()
-                .addItem(r("A · Station seule", "ce que fait « Y aller » aujourd'hui", "A"))
-                .addItem(r("E · Lien Maps avec étape", "station + destination en un seul envoi", "E"))
-                .addItem(r("F · google.navigation avec étape", "station + destination en un seul envoi", "F"))
-                .addItem(r("G · Lien Maps ouvert sur le téléphone", "puis toucher Maps dans la voiture", "G")).build()).build();
-        }
-    }
     private static String geo(org.json.JSONObject p, String intent) {
         double lat = p.optDouble("lat"), lon = p.optDouble("lon");
         return "geo:" + lat + "," + lon + "?q=" + lat + "," + lon + "(" + Uri.encode(p.optString("label", "Arrêt")) + ")&intent=" + intent;

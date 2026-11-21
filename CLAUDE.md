@@ -39,7 +39,7 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
 ## Règles non négociables
 
 - **versionCode jamais réutilisé** : le Play Console grille un code dès qu'un AAB est téléversé, même en brouillon.
-  Dernier utilisé : **75 (1.8.7)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
+  Dernier utilisé : **76 (1.8.8)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
   de `version` dans `js/config.js`, et du nom de cache dans `sw.js`. Les trois ensemble, toujours.
 - Chaque livraison fournit : l'**AAB** (Play, signé avec la clé d'upload) et un commit. **Plus d'APK** : depuis la 1.5.9 Denis
   installe uniquement via le Play Store (tests internes). Les `*.apk`/`*.aab` sont ignorés par git ; ils vivent dans `apk/`.
@@ -305,6 +305,12 @@ l'étape est une **carte flottante** à gauche (`#carPane`, 330 px, hauteur selo
   DÉCALÉ de 20 à 60 % du rayon dans une direction fixe propre au radar (jamais l'emplacement exact). Trop petit à l'écran → point de 6 px
   plein, bordé de blanc (`rzdot`). Téléphone : clignote rouge / bleu en CSS (`rzblink`). Android Auto (SA-1) : FIXE partout — disques
   rouges bord bleu pointillé, zones du trajet rouge plein + bleu pointillé (`paint` renvoie alors un layerGroup), bandeau `#carZone` fixe.
+- 1.8.8 (« fais comme si on allait sortir l'appli ») : plus aucun texte de test visible — fiche Plus d'un code = « FuelMap Plus ·
+  Débloqué par un code » (plus « bêta-testeur / merci de tester »), champ « Ton code (FuelMap ou Google Play) », ligne 🧪 Essai et
+  EssaiScreen retirées du panneau Android Auto (variantes de `sendPlan` gardées : E sert au « Trajet complet »). Changement de téléphone
+  (Denis a dû prendre un nouveau code) : l'empreinte du code (`fuelmap-beta`) part dans la sauvegarde (`plusCode`) et revient à la
+  restauration. Rappel : un code FuelMap FM-… n'est PAS à usage unique (vérifié hors ligne) ; un code promo Google l'est, mais
+  l'abonnement Google suit le compte Google.
 État et journalisation : `__fuelmapCar.state()/dump()`. Plein : question « tu viens de faire le plein ? » (fillup.js) à gauche.
 
 ## Téléphone
