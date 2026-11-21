@@ -2,6 +2,7 @@
 /*
  * Prépare les fichiers de data/ lus par l'appli (format compact), depuis les sources officielles de js/sources.js.
  *   fr es pt ad it   prix par station → data/<pays>.json   (indispensable pour l'Italie : pas de CORS)
+ *   be               Belgique : stations OpenStreetMap + prix MAXIMUM officiel du jour (Statbel), faute de prix par station
  *   brands           enseignes des stations françaises (absentes des données de l'État) → data/fr-brands.json
  *                    Source : OpenStreetMap (ODbL), dont les stations portent l'identifiant officiel « ref:FR:prix-carburants ».
  *   hist             historique des prix France, 180 jours → data/hist/<département>.json, et habitudes de mise à jour
@@ -44,7 +45,12 @@ async function get(url, text, init) {
 
 async function country(cc) {
   const src = SOURCES[cc]; let list, via = '';
-  try { list = src.parse(...await Promise.all(src.urls.map(u => get(u, src.text)))); }
+  const one = async u => { // une liste d'adresses = serveurs de secours (Overpass), essayés dans l'ordre
+    if (!Array.isArray(u)) return get(u, src.text);
+    let err; for (const h of u) { try { return await get(h, src.text); } catch (e) { err = e; console.error(`  ${new URL(h).host} : ${e.message.slice(-60)}`); } }
+    throw err;
+  };
+  try { list = src.parse(...await Promise.all(src.urls.map(one))); }
   catch (e) {
     if (!src.backup) throw e;
     console.error(`  ${cc} : source officielle injoignable (${e.message.slice(-40)}) → copie de secours`);

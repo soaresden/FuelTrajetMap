@@ -5,7 +5,11 @@
  *   pt Portugal : DGEG precoscombustiveis.dgeg.gov.pt        — CORS ouvert, usage non commercial
  *   ad Andorre  : Govern d'Andorra (service ArcGIS public)   — CORS ouvert
  *   it Italie   : MIMIT open data, licence IODL 2.0          — PAS de CORS : seulement via data/it.json (GitHub Action)
- * Belgique, Suisse, Luxembourg : aucune donnée ouverte par station. Allemagne : clé API personnelle obligatoire.
+ *   be Belgique : AUCUN prix par station en données ouvertes (Carbu / Fuelbay = payant). On publie donc les stations
+ *                 d'OpenStreetMap (ODbL) avec le PRIX MAXIMUM OFFICIEL du jour (Statbel / SPF Économie, CC BY 4.0) : le
+ *                 même partout, la station peut être moins chère (souvent 5 à 15 cts). Marqué `mx: 1` → « prix max ».
+ *                 Pas de CORS côté Overpass fiable : seulement via data/be.json (GitHub Action).
+ * Suisse, Luxembourg : aucune donnée ouverte par station. Allemagne : clé API personnelle obligatoire.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -136,6 +140,60 @@
     return clean(out, 1000);
   }
 
+  // Belgique : stations OSM + prix maximum officiel (Statbel). osm = réponse Overpass (stations + communes), st = vue Statbel en JSON.
+  var BE_PRODUCTS = { 'Essence 95 RON E10': 'e10', 'Essence 98 RON E5': 'sp98', 'Diesel B7': 'gazole', 'Autogas LPG (à la pompe)': 'gplc' };
+  function beDay(str) { // « 23NOV26 »
+    var m = /^(\d{1,2})([A-Z]{3})(\d{2})$/.exec(String(str || '').trim()), mo = m ? 'JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC'.indexOf(m[2]) / 3 : -1;
+    return m && mo >= 0 ? day(Date.UTC(2000 + +m[3], mo, +m[1])) : 0;
+  }
+  function parseBE(osm, st) {
+    var max = {}, when = 0, facts = (st && st.facts) || [];
+    facts.forEach(function (f) {
+      var name = String(f['Produit'] || '').replace(/\s*\(€\/L\)\s*$/, '').trim(), fuel = BE_PRODUCTS[name], d = beDay(f['Jour']), p = okPrice(+f['Prix TVA incl.']);
+      if (!fuel || !p) return;
+      if (!max[fuel] || d > max[fuel].d) max[fuel] = { p: p, d: d };
+      if (d > when) when = d;
+    });
+    if (!max.gazole || !max.e10) throw new Error('prix maximum belges incomplets');
+    var today = day(Date.now()), els = (osm && osm.elements) || [], places = [], out = [];
+    els.forEach(function (e) { var t = e.tags || {}; if (t.place && t.name && e.lat != null) places.push({ lat: e.lat, lon: e.lon, n: t['name:fr'] || t.name, big: t.place !== 'village' }); });
+    function nearTown(lat, lon) { // commune la plus proche (5 km max ; les villes passent avant les villages à distance égale)
+      var best = "", bd = 25; // (km)² : 5 km
+      for (var i = 0; i < places.length; i++) {
+        var q = places[i], dy = (q.lat - lat) * 111.3, dx = (q.lon - lon) * 71.5, d = (dy * dy + dx * dx) * (q.big ? 0.6 : 1);
+        if (d < bd) { bd = d; best = q.n; }
+      }
+      return best;
+    }
+    els.forEach(function (e) {
+      var t = e.tags || {}; if (t.amenity !== 'fuel') return;
+      var lat = e.lat != null ? e.lat : e.center && e.center.lat, lon = e.lon != null ? e.lon : e.center && e.center.lon;
+      if (lat == null || !(lat > 49.4 && lat < 51.6 && lon > 2.4 && lon < 6.5)) return;
+      if (/^(private|no)$/.test(t.access || '') || t.disused === 'yes' || t['disused:amenity'] || t.boat === 'yes' && t.motorcar !== 'yes') return;
+      var yes = function (k) { return t['fuel:' + k] === 'yes'; }, no = function (k) { return t['fuel:' + k] === 'no'; };
+      var tagged = Object.keys(t).some(function (k) { return /^fuel:/.test(k); });
+      var liquid = ['diesel', 'HGV_diesel', 'octane_95', 'octane_98', 'e10', 'e5'].some(yes);
+      var f = {};
+      if (!tagged || liquid) { // sans détail (la moitié des stations) : gazole, 95 (E10 en Belgique) et 98
+        if (!no('diesel')) f.gazole = 1;
+        if (!(no('octane_95') && no('e10'))) f.e10 = 1;
+        if (!no('octane_98')) f.sp98 = 1;
+      }
+      if (yes('lpg')) f.gplc = 1;
+      var fuels = Object.keys(f).filter(function (k) { return max[k]; }); if (!fuels.length) return;
+      var city = t['addr:city'] || nearTown(lat, lon), adr = [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' ');
+      var br = t.brand || t.operator || t.name;
+      if (!adr && t.name && t.name !== br && normBrand(t.name) !== normBrand(br)) adr = t.name; // « Lessines I » : mieux que rien
+      var s = station('be', e.type.charAt(0) + e.id, lat, lon, { cp: t['addr:postcode'], adr: adr, ville: city, brand: br,
+        a24: /24\/7|00:00-24:00/.test(t.opening_hours || ''), hw: t.highway === 'services' || /autoroute|snelweg|motorway/i.test(t.name || '') });
+      fuels.forEach(function (k) { setMin(s, k, max[k].p, Math.min(max[k].d, today)); });
+      s.mx = 1; // prix maximum officiel, pas le prix affiché à la pompe
+      out.push(s);
+    });
+    return clean(out, 1000);
+  }
+  var BE_OSM = '[out:json][timeout:180];area["ISO3166-1"="BE"][admin_level=2]->.a;(nwr["amenity"="fuel"](area.a);node["place"~"^(city|town|village)$"](area.a););out center tags;';
+
   return {
     normBrand: normBrand,
     fr: { name: 'France', bbox: [41, -5.5, 51.5, 10], urls: [FR_URL], parse: parseFR, live: true, credit: 'prix-carburants.gouv.fr' },
@@ -143,6 +201,11 @@
     pt: { name: 'Portugal', bbox: [36.9, -9.6, 42.2, -6.1], urls: ['https://precoscombustiveis.dgeg.gov.pt/api/PrecoComb/PesquisarPostos?idsTiposComb=2101,3201,3400,3405,1120&idMarca=&idTipoPosto=&idDistrito=&idsMunicipios=&qtdPorPagina=50000&pagina=1'], parse: parsePT, live: true, credit: 'DGEG (PT)' },
     ad: { name: 'Andorre', bbox: [42.42, 1.40, 42.66, 1.79], urls: ['https://sig.govern.ad/server/rest/services/CARBURANTS/CARBURANTS/FeatureServer/1/query?where=1%3D1&outFields=*&returnGeometry=false&returnCentroid=true&outSR=4326&f=json'], parse: parseAD, live: true, credit: "Govern d'Andorra" },
     it: { name: 'Italie', bbox: [36.6, 6.6, 47.1, 18.6], urls: ['https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv', 'https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv'], parse: parseIT, live: false, text: true, credit: 'MIMIT (IT), IODL 2.0',
-      backup: { url: 'https://leixien.github.io/FuelFinder_DATA/stations.json', parse: parseITMirror } }
+      backup: { url: 'https://leixien.github.io/FuelFinder_DATA/stations.json', parse: parseITMirror } },
+    // urls[0] = liste de serveurs Overpass essayés l'un après l'autre (tools/build-data.mjs)
+    be: { name: 'Belgique', bbox: [49.45, 2.5, 51.55, 6.45], maxPrice: true,
+      urls: [['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter'].map(function (h) { return h + '?data=' + encodeURIComponent(BE_OSM); }),
+        'https://bestat.statbel.fgov.be/bestat/api/views/9e9cf394-6c54-4d81-8013-7124a8c4bf15/result/JSON'],
+      parse: parseBE, live: false, credit: 'Stations : OpenStreetMap (ODbL) · prix maximum officiel : Statbel / SPF Économie (CC BY 4.0)' }
   };
 });

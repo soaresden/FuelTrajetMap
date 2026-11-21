@@ -112,6 +112,8 @@
   ];
   function confidence(s, fi) {
     if (s.r & (1 << fi)) return { level: -1, label: 'rupture déclarée', short: '⊘ rupture déclarée par la station', t: 1 };
+    // Belgique : pas de prix par station en données ouvertes, seulement le prix MAXIMUM officiel du jour (le même partout)
+    if (s.mx) return { level: 0, label: 'prix maximum officiel', short: '🇧🇪 prix maximum officiel du jour (Statbel) : la station est souvent moins chère', t: 0.65, mx: true };
     var h = ageHours(s, fi), auto = isAutoUpdate(s, fi);
     for (var i = 0; i < CONF.length; i++) if (h <= CONF[i].h) {
       var c = { level: 3 - i, label: CONF[i].label, short: CONF[i].short, t: CONF[i].t, hours: h, auto: auto };
@@ -131,6 +133,7 @@
   }
   // Date + heure exacte du dernier prix (France : à la minute ; ailleurs : le jour)
   function whenText(s, fi, long) {
+    if (s.mx) { var am = ageDays(s, fi); return long ? 'prix maximum officiel ' + (am === 0 ? 'du jour' : am === 1 ? "d'hier" : "d'il y a " + am + ' j') : 'max ' + ageLabel(am); }
     if (!(s.t && s.t[fi])) { var a = ageDays(s, fi); return long ? ageText(a) : ageLabel(a); }
     var d = new Date(s.t[fi] * 60000), now = new Date(), hm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     var sameDay = d.toDateString() === now.toDateString(), yest = new Date(now - DAY).toDateString() === d.toDateString();
@@ -726,13 +729,13 @@
       if (!(s.p[i] > 0) && !rupt) return;
       if (i === FUEL_INDEX.e10 && s.e5) return; // prix repris du SP95-E5 : déjà affiché sur sa ligne
       var rd = rupt && s.rd && s.rd[i] ? Math.max(0, Math.floor(Date.now() / DAY) - s.rd[i]) : -1;
-      rows += '<tr class="' + (i === cfi || (s.e5 && cfi === FUEL_INDEX.e10 && i === FUEL_INDEX.sp95) ? 'sel' : '') + (rupt ? ' rupt' : '') + '"><td>' + f.label + (rupt ? ' <span class="badge bad">⊘ rupture' + (rd >= 0 ? (rd === 0 ? " depuis auj." : rd === 1 ? ' depuis hier' : ' depuis ' + rd + ' j') : '') + '</span>' : '') + '</td><td>' + (s.p[i] > 0 ? price3(s.p[i]) + ' €' : '—') + '</td><td' + (a > 14 ? ' style="color:var(--warn)"' : '') + '>' + (s.p[i] > 0 ? whenText(s, i) : ageLabel(a)) + '</td></tr>';
+      rows += '<tr class="' + (i === cfi || (s.e5 && cfi === FUEL_INDEX.e10 && i === FUEL_INDEX.sp95) ? 'sel' : '') + (rupt ? ' rupt' : '') + '"><td>' + f.label + (rupt ? ' <span class="badge bad">⊘ rupture' + (rd >= 0 ? (rd === 0 ? " depuis auj." : rd === 1 ? ' depuis hier' : ' depuis ' + rd + ' j') : '') + '</span>' : '') + '</td><td>' + (s.p[i] > 0 ? (s.mx ? '≤ ' : '') + price3(s.p[i]) + ' €' : '—') + '</td><td' + (a > 14 ? ' style="color:var(--warn)"' : '') + '>' + (s.p[i] > 0 ? whenText(s, i) : ageLabel(a)) + '</td></tr>';
     });
     var sc = score(s, displayFuels(), mePos ? haversine(mePos.lat, mePos.lon, s.lat, s.lon) : null), conf = cfi >= 0 && s.p[cfi] > 0 ? confidence(s, cfi) : null;
     var html = '<div class="pop"><h3>' + brandName(s) + esc(titleCase(s.ville)) + (s.hw ? '<span class="badge">Autoroute</span>' : '') + openingBadge(s) + '</h3>' +
-      '<div class="addr">' + esc(titleCase(s.adr)) + ', ' + esc(s.cp) + (s.cc !== 'fr' ? ' · ' + FuelSources[s.cc].name : '') + '</div>' +
+      '<div class="addr">' + [[titleCase(s.adr), s.cp].filter(Boolean).join(', '), s.cc !== 'fr' ? FuelSources[s.cc].name : ''].filter(Boolean).map(esc).join(' · ') + '</div>' +
       (sc ? '<div class="scoreline">' + scoreBadge(sc) + '<span>' + scoreDetail(sc) + '</span></div>' : '') +
-      (conf ? '<div class="conf c' + conf.level + '">' + (conf.hours != null ? conf.short.slice(0, 2) + ' ' + FUELS[cfi].label + ' mis à jour <b>' + whenText(s, cfi, true) + '</b> (' + agoText(conf.hours) + (conf.level === 3 ? ', moins de 6 h' : conf.auto ? ', passage automatique' : '') + ')' : conf.short) + ' · carburant <b>' + conf.label + '</b></div>' : '') +
+      (conf ? '<div class="conf c' + conf.level + '">' + (conf.hours != null ? conf.short.slice(0, 2) + ' ' + FUELS[cfi].label + ' mis à jour <b>' + whenText(s, cfi, true) + '</b> (' + agoText(conf.hours) + (conf.level === 3 ? ', moins de 6 h' : conf.auto ? ', passage automatique' : '') + ')' : conf.short) + (conf.mx ? '' : ' · carburant <b>' + conf.label + '</b>') + '</div>' : '') +
       (habit(s) ? '<div class="habit">' + habitText(habit(s)) + ' ' + habitBars(habit(s)) + '</div>' : '') + '<table>' + rows + '</table>';
     var carFi = FUEL_INDEX[car().fuel];
     if (s.p[carFi] > 0) { var fi2 = fillInfo(s, carFi); html += '<div class="fill">' + esc(car().name) + ' : ' + num(fi2.liters) + ' L de ' + FUELS[carFi].label + ' pour faire le plein ≈ <b>' + eur(fi2.cost) + '</b></div>'; }
@@ -944,6 +947,7 @@
     var h = ageHours(s, k), fresh = h < 1 ? 5 : h <= 6 ? 4.5 : h <= 12 ? 3.5 : h <= 24 ? 2.5 : h <= 48 ? 1.5 : h <= 72 ? 0.8 : Math.max(0, 0.5 * (1 - h / 24 / 10));
     var mask = 0; fis.forEach(function (f) { if (s.p[f] > 0) mask |= (1 << f); }); if (s.r & mask) fresh = Math.min(fresh, 1); // rupture déclarée sur un carburant compatible
     if (isAutoUpdate(s, k)) fresh = Math.min(fresh, 3); // passage automatique à heure fixe : ne prouve rien sur la cuve
+    if (s.mx) fresh = 1; // Belgique : prix maximum officiel, rien ne dit que la station vend ni à quel prix
     var near = distKm == null ? null : 2 * Math.max(0, 1 - Math.max(0, distKm - 1) / 14);       // 2 pts à moins d'1 km, 0 à 15 km
     var total = near == null ? (fresh + price) * 10 / 8 : fresh + price + near;
     return { total: Math.max(0, Math.min(10, total)), price: price, fresh: fresh, near: near, hours: h, n: n, k: k };

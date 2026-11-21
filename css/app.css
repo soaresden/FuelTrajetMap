@@ -869,3 +869,9 @@ html[data-carui] { --carpane: calc(330px * var(--cfs, 1)); }
 html[data-carui].cpane-wide #carPane { width: min(calc(620px * var(--cfs, 1)), calc(100vw - var(--cleft) - 16px)); }
 html[data-carui].carnav #carPane, html[data-carui] #carPane { max-width: calc(100vw - var(--cleft) - 16px); }
 .cfont { margin-bottom: 8px; }
+
+/* Android Auto : guidage par Google Maps OU Waze (deux boutons côte à côte) */
+.cgo2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cgo2 .cbig, .cgo2 .csub { width: 100%; margin: 0; }
+.cfoot .cgo2 .cbig { font-size: 16px; padding: 0 6px; } /* « 🗺️ Google Maps » tient sur une demi-largeur */
+.cnavapp { margin-bottom: 6px; }

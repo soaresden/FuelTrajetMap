@@ -74,7 +74,7 @@ public class MapScreen extends Screen {
     public Template onGetTemplate() {
         // Lignes et titres TOUJOURS identiques (sinon l'hôte compte un nouvel écran) ; seuls les sous-titres bougent.
         ItemList.Builder rows = new ItemList.Builder()
-            .addItem(row("🧭 Y aller avec Maps / Waze", pGo, () -> surface.eval("JSON.stringify(window.__fuelmapCar&&window.__fuelmapCar.navPlan?window.__fuelmapCar.navPlan():null)", v -> sendPlan(unquote(v), null))))
+            .addItem(row("🧭 Y aller avec Maps / Waze", pGo, () -> page("hostGo()"))) // la page envoie (appli choisie) ET suit le trajet sans voix
             .addItem(row("🗺️ Mon trajet", pTrip, () -> page("tripView()")))
             .addItem(row("⛽ Stations autour", pNear, () -> page("openMode('map','list')")))
             .addItem(row("🚨 Pénurie", "Les stations les plus sûres autour de moi", () -> page("openMode('shortage')")))
@@ -127,6 +127,10 @@ public class MapScreen extends Screen {
             Diag.i("FuelMapCar", "Y aller " + (variant == null ? "" : "(essai " + variant + ") ") + ": plan = " + plan);
             java.util.List<String> uris = new java.util.ArrayList<>();
             if (variant == null && plan != null && plan.has("variant")) variant = plan.optString("variant"); // « Trajet complet » de la page
+            // appli choisie dans la page (deux boutons Google Maps / Waze) : posée sur l'Intent ACTION_NAVIGATE
+            String app = plan != null ? plan.optString("app", "") : "";
+            navPkg = "waze".equals(app) ? "com.waze" : "maps".equals(app) ? "com.google.android.apps.maps" : null;
+            if ("waze".equals(app) && "E".equals(variant)) variant = "A"; // Waze n'accepte aucune étape par lien : le 1er arrêt seulement
             String v = variant != null ? variant : stop != null ? "A" : "D";
             switch (v) {
                 case "A": if (stop != null) uris.add(geo(stop, "navigation")); break;
@@ -193,14 +197,27 @@ public class MapScreen extends Screen {
         return "geo:" + lat + "," + lon + "?q=" + lat + "," + lon + "(" + Uri.encode(p.optString("label", "Arrêt")) + ")&intent=" + intent;
     }
     /** Un geo: après l'autre, 3 s d'écart (la 2e demande part alors que l'appli de navigation a déjà pris l'écran). */
+    private String navPkg; // com.waze / com.google.android.apps.maps, ou null = l'appli de navigation par défaut de la voiture
     private void sendNav(java.util.List<String> uris, int i) {
         if (i >= uris.size()) return;
+        String pkg = navPkg;
         try {
-            getCarContext().startCarApp(new Intent(CarContext.ACTION_NAVIGATE, Uri.parse(uris.get(i))));
-            navAt = android.os.SystemClock.uptimeMillis(); Diag.i("FuelMapCar", "envoyé à l'appli de navigation " + (i + 1) + "/" + uris.size() + " : " + uris.get(i));
+            Intent it = new Intent(CarContext.ACTION_NAVIGATE, Uri.parse(uris.get(i)));
+            if (pkg != null) it.setPackage(pkg);
+            getCarContext().startCarApp(it);
+            navAt = android.os.SystemClock.uptimeMillis(); Diag.i("FuelMapCar", "envoyé à " + (pkg != null ? pkg : "l'appli de navigation") + " " + (i + 1) + "/" + uris.size() + " : " + uris.get(i));
         } catch (Exception e) {
-            Diag.w("FuelMapCar", "refusé par l'hôte " + (i + 1) + "/" + uris.size() + " : " + e + " ← " + uris.get(i));
-            try { CarToast.makeText(getCarContext(), "Refusé : " + e.getClass().getSimpleName(), CarToast.LENGTH_LONG).show(); } catch (Exception ignored) { }
+            Diag.w("FuelMapCar", "refusé par l'hôte (" + pkg + ") " + (i + 1) + "/" + uris.size() + " : " + e + " ← " + uris.get(i));
+            if (pkg != null) { // l'hôte refuse de viser une appli précise : on envoie sans, il prend l'appli de navigation par défaut
+                try {
+                    getCarContext().startCarApp(new Intent(CarContext.ACTION_NAVIGATE, Uri.parse(uris.get(i))));
+                    navAt = android.os.SystemClock.uptimeMillis(); Diag.i("FuelMapCar", "renvoyé sans appli précise : " + uris.get(i));
+                    CarToast.makeText(getCarContext(), "La voiture a ouvert l'appli de navigation par défaut", CarToast.LENGTH_LONG).show();
+                } catch (Exception e2) {
+                    Diag.w("FuelMapCar", "refusé aussi sans appli précise : " + e2);
+                    try { CarToast.makeText(getCarContext(), "Refusé : " + e2.getClass().getSimpleName(), CarToast.LENGTH_LONG).show(); } catch (Exception ignored) { }
+                }
+            } else try { CarToast.makeText(getCarContext(), "Refusé : " + e.getClass().getSimpleName(), CarToast.LENGTH_LONG).show(); } catch (Exception ignored) { }
         }
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> sendNav(uris, i + 1), 3000);
     }
