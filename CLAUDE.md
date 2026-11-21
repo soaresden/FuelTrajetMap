@@ -39,7 +39,7 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
 ## Règles non négociables
 
 - **versionCode jamais réutilisé** : le Play Console grille un code dès qu'un AAB est téléversé, même en brouillon.
-  Dernier utilisé : **74 (1.8.6)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
+  Dernier utilisé : **75 (1.8.7)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
   de `version` dans `js/config.js`, et du nom de cache dans `sw.js`. Les trois ensemble, toujours.
 - Chaque livraison fournit : l'**AAB** (Play, signé avec la clé d'upload) et un commit. **Plus d'APK** : depuis la 1.5.9 Denis
   installe uniquement via le Play Store (tests internes). Les `*.apk`/`*.aab` sont ignorés par git ; ils vivent dans `apk/`.
@@ -299,6 +299,12 @@ l'étape est une **carte flottante** à gauche (`#carPane`, 330 px, hauteur selo
   « ≤ » devant le prix, « max auj. », confiance « prix maximum officiel », fraîcheur du score = 1/5. Station sans détail OSM = gazole + 95 + 98.
   `live: false` → seulement via data/be.json (build-data `be`, ~3 000 stations, Overpass lent : 1 à 3 min). Une entrée de `urls`
   peut être une LISTE d'adresses (serveurs de secours essayés dans l'ordre, `country()` de build-data).
+  Petromap (petromap.eu) et Carbu.com ont des prix par station mais INTERDISENT toute récupération automatique (CGU) : ne pas y toucher.
+- 1.8.7 (décision de Denis du 21/11) : zones de radar TOUJOURS sur la carte, trajet ou pas, même dézoomée (`FuelSafety.mapZones`, pane
+  `rzonePane` z 390, rendu SVG, dès le zoom 7, 1 500 max) : un disque par radar, diamètre = longueur de sa zone (300 m / 2 km), centre
+  DÉCALÉ de 20 à 60 % du rayon dans une direction fixe propre au radar (jamais l'emplacement exact). Trop petit à l'écran → point de 6 px
+  plein, bordé de blanc (`rzdot`). Téléphone : clignote rouge / bleu en CSS (`rzblink`). Android Auto (SA-1) : FIXE partout — disques
+  rouges bord bleu pointillé, zones du trajet rouge plein + bleu pointillé (`paint` renvoie alors un layerGroup), bandeau `#carZone` fixe.
 État et journalisation : `__fuelmapCar.state()/dump()`. Plein : question « tu viens de faire le plein ? » (fillup.js) à gauche.
 
 ## Téléphone

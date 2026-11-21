@@ -159,7 +159,7 @@ Si la revue refuse la catégorie navigation, repli possible en « points d'inté
 
 ## 5. Version (Tests → Test interne, puis Production)
 
-AAB : `apk/FuelMap-1.8.6.aab` (versionCode 74). **Nom de la version** : `1.8.6`
+AAB : `apk/FuelMap-1.8.7.aab` (versionCode 75). **Nom de la version** : `1.8.7`
 
 **Notes de version** (500 max) :
 
@@ -169,6 +169,7 @@ AAB : `apk/FuelMap-1.8.6.aab` (versionCode 74). **Nom de la version** : `1.8.6`
 • FuelMap suit le même trajet en silence : zones de radar et avancement à jour
 • Trajet : chaque étape (trajet complet, arrêts, destination) s'envoie d'un toucher
 • Belgique : ~3 000 stations, avec le prix maximum officiel du jour
+• Zones de radar toujours visibles sur la carte, même dézoomée
 • Taille des textes réglable dans la voiture (Thème)
 • Bêta-testeurs : saisis ton code dans FuelMap Plus › « J'ai un code »
 </fr-FR>

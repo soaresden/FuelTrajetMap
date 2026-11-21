@@ -7,7 +7,11 @@
  * Radars : data/radars.json (carte officielle radars.securite-routiere.gouv.fr, refaite par la GitHub Action).
  * En France, signaler l'emplacement d'un radar est interdit depuis 2012 : comme Waze ou Coyote, on n'annonce que des « zones de
  * danger » qui contiennent le radar quelque part (pas forcément au milieu) — 300 m en ville, 2 km sur route, 4 km sur autoroute.
- * Sur l'itinéraire du guidage, la zone clignote sur la route en rouge et bleu (gyrophare) ; hors guidage, seul le bandeau la signale.
+ * Sur l'itinéraire du guidage, la zone clignote sur la route en rouge et bleu (gyrophare). 1.8.7 (demande de Denis) : les zones sont
+ * aussi TOUJOURS sur la carte, trajet ou pas, même dézoomée : un disque par radar (diamètre = longueur de sa zone), dont le centre est
+ * DÉCALÉ du radar (direction et distance fixes propres à chaque radar) : le radar est dedans, jamais au milieu.
+ * Android Auto (règle SA-1 : pas d'animation sur l'écran de la voiture) : couleurs FIXES, rouge plein + bleu pointillé. Le téléphone,
+ * lui, clignote (animation CSS de la classe `rzone`, coupée par html[data-aa]).
  * Annonce : « Zone de radar » (choix de Denis).
  */
 (function () {
@@ -82,21 +86,55 @@
   }
   // façon gyrophare : toute la zone passe du rouge au bleu et inversement, deux fois par seconde (liseré sombre dessous, pour la voir
   // sur tous les fonds de carte)
-  var lit = [], blinkOn = false, blinkT = 0;
+  var lit = [], blinkOn = false, blinkT = 0, RED = '#e3262f', BLUE = '#1e5bff';
+  function isAA() { return document.documentElement.hasAttribute('data-aa'); }
   // 1.7.9 : la zone est peinte SUR le trait de l'itinéraire, à peine plus large (8 px) : la route change de couleur, sans bande qui
   // mange la carte. Renvoie [{ b, l }] pour que le guidage retire les zones dépassées.
   function paint(layer, pts, cum, zones) {
     var out = [];
     zones.forEach(function (z) {
       var p = slice(pts, cum, z.a, z.b); if (p.length < 2) return;
-      var l = L.polyline(p, { color: '#e3262f', weight: 8, opacity: 1, lineCap: 'butt', interactive: false }); layer.addLayer(l); lit.push(l); out.push({ b: z.b, l: l });
+      var l = L.polyline(p, { color: RED, weight: 8, opacity: 1, lineCap: 'butt', interactive: false });
+      if (isAA()) l = L.layerGroup([l, L.polyline(p, { color: BLUE, weight: 4, opacity: 1, dashArray: '10 8', lineCap: 'butt', interactive: false })]); // voiture : fixe
+      else lit.push(l);
+      layer.addLayer(l); out.push({ b: z.b, l: l });
     });
     if (lit.length && !blinkT) blinkT = setInterval(function () {
       lit = lit.filter(function (l) { return !!l._map; }); // zones d'un guidage terminé : oubliées
       if (!lit.length) { clearInterval(blinkT); blinkT = 0; return; }
-      blinkOn = !blinkOn; lit.forEach(function (l) { l.setStyle({ color: blinkOn ? '#1e5bff' : '#e3262f' }); });
+      blinkOn = !blinkOn; lit.forEach(function (l) { l.setStyle({ color: blinkOn ? BLUE : RED }); });
     }, 500);
     return out;
+  }
+
+  // ---- 1.8.7 : zones de radar sur toute la carte, tout le temps (dès le zoom 7 ; au-dessous, toute la France = des milliers de points)
+  var zMap = null, zLayer = null, zRend = null, zKey = '';
+  function zoneDisk(r) { // disque de la zone : rayon = moitié de sa longueur, centre décalé de 20 à 60 % du rayon dans une direction fixe
+    var R = zoneLen(r[2], false, null) / 2, h = Math.abs(Math.sin(r[0] * 39.3468 + r[1] * 11.135) * 24634.6345), a = (h - Math.floor(h)) * 2 * Math.PI, off = (frac(r) - 0.3) * R;
+    return { lat: r[0] + off * Math.cos(a) / 1000 / KM_LAT, lon: r[1] + off * Math.sin(a) / 1000 / (KM_LAT * Math.cos(r[0] * toR)), R: R };
+  }
+  function drawZones() {
+    if (!zMap || !radars) return;
+    var z = zMap.getZoom(), b = zMap.getBounds().pad(0.25), aa = isAA();
+    var key = z < 7 ? 'off' : z + ':' + b.toBBoxString() + ':' + aa; if (key === zKey) return; zKey = key;
+    zLayer.clearLayers(); if (z < 7) return;
+    var mpp = 40075016 * Math.cos(zMap.getCenter().lat * toR) / Math.pow(2, z + 8), n = 0; // mètres par pixel
+    for (var i = 0; i < radars.length && n < 1500; i++) {
+      var r = radars[i]; if (!b.contains([r[0], r[1]])) continue;
+      var d = zoneDisk(r), o = aa ? { color: BLUE, weight: 2, dashArray: '6 5', fillColor: RED, fillOpacity: 0.35 } : { color: RED, weight: 2, fillColor: RED, fillOpacity: 0.3 };
+      o.renderer = zRend; o.className = 'rzone'; o.interactive = false;
+      // dézoomé, la zone ferait moins de 6 px : point de 6 px (≥ la zone), pour la voir quand même
+      if (d.R / mpp < 6) { o.radius = 6; o.className = 'rzone rzdot'; o.color = '#fff'; o.fillOpacity = 0.9; o.dashArray = null; zLayer.addLayer(L.circleMarker([d.lat, d.lon], o)); } // point plein bordé de blanc : lisible sur la nappe des prix
+      else { o.radius = d.R; zLayer.addLayer(L.circle([d.lat, d.lon], o)); }
+      n++;
+    }
+  }
+  function mapZones(map) {
+    if (zMap || !window.L) return; zMap = map;
+    var pane = map.createPane('rzonePane'); pane.style.zIndex = 390; pane.style.pointerEvents = 'none'; // sous les pastilles de prix
+    zRend = L.svg({ pane: 'rzonePane', padding: 0.3 }); zLayer = L.layerGroup().addTo(map);
+    map.on('moveend zoomend', drawZones);
+    load().then(function () { zKey = ''; drawZones(); });
   }
 
   // ---- hors guidage : un radar devant soi (cône de ±25° autour du cap, à moins de 80 m de côté), dans la longueur de sa zone
@@ -161,5 +199,5 @@
   }
   function angle(a, b) { if (a == null) return 180; return Math.abs(((a - b) % 360 + 540) % 360 - 180); }
 
-  window.FuelSafety = { load: load, routeZones: routeZones, paint: paint, freeZone: freeZone, limitFor: limitFor, ready: function () { return !!radars; } };
+  window.FuelSafety = { load: load, routeZones: routeZones, paint: paint, mapZones: mapZones, freeZone: freeZone, limitFor: limitFor, ready: function () { return !!radars; } };
 })();

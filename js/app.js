@@ -461,6 +461,7 @@
   // Couche canvas maison : un seul <canvas>, redessiné à chaque fin de déplacement. 10 000 stations ≈ quelques ms.
   // Deux calques : la nappe de prix (heatPane, sous les tracés) et, au-dessus, pastilles de prix + noms des villes (overlayPane).
   map.createPane('heatPane').style.zIndex = 380;
+  if (window.FuelSafety) FuelSafety.mapZones(map); // 1.8.7 : zones de radar toujours sur la carte (js/safety.js)
   var StationLayer = L.Layer.extend({
     onAdd: function (m) {
       this._canvas = L.DomUtil.create('canvas', 'station-canvas leaflet-zoom-animated');

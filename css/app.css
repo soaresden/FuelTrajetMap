@@ -875,3 +875,11 @@ html[data-carui].carnav #carPane, html[data-carui] #carPane { max-width: calc(10
 .cgo2 .cbig, .cgo2 .csub { width: 100%; margin: 0; }
 .cfoot .cgo2 .cbig { font-size: 16px; padding: 0 6px; } /* « 🗺️ Google Maps » tient sur une demi-largeur */
 .cnavapp { margin-bottom: 6px; }
+
+/* 1.8.7 : zones de radar sur toute la carte (js/safety.js). Téléphone : gyrophare rouge / bleu. Android Auto (règle SA-1 : pas
+   d'animation sur l'écran de la voiture) : couleurs fixes, bandeau de zone compris. */
+html:not([data-aa]) path.rzone { animation: rzblink 1s infinite; }
+@keyframes rzblink { 0%, 49% { stroke: #e3262f; fill: #e3262f; } 50%, 100% { stroke: #1e5bff; fill: #1e5bff; } }
+html:not([data-aa]) path.rzdot { animation-name: rzdot; }
+@keyframes rzdot { 0%, 49% { fill: #e3262f; } 50%, 100% { fill: #1e5bff; } }
+html[data-aa] #carZone { animation: none; background: #e3262f; box-shadow: 0 0 0 3px #1e5bff; }
