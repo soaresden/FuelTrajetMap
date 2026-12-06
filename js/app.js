@@ -39,7 +39,7 @@
   var STORE_KEY = 'fuelmap.v1', STATE_VERSION = 2;
   var state = {
     cars: [], activeCar: null, fuel: 'e10', theme: 'nuit', places: [],
-    v: STATE_VERSION, favs: [], brand: '', neighbours: true, startE: 4, arrivalE: 2, arrivalAny: true, corridor: 15, shortage: false, alert: null, stopCost: 2, maxAge: 7, only24: false,
+    v: STATE_VERSION, favs: [], brand: '', neighbours: true, radarZones: true, startE: 4, arrivalE: 2, arrivalAny: true, corridor: 15, shortage: false, alert: null, stopCost: 2, maxAge: 7, only24: false,
     view: { lat: 46.6, lon: 2.4, zoom: 6 }
   };
   try {
@@ -121,13 +121,13 @@
       return c;
     }
   }
-  // Boutons « Y aller ». Android (appli ou navigateur) : un seul bouton, un lien geo: — le téléphone propose lui-même
-  // Waze / Google Maps / autre (ou ouvre celle par défaut). Android Auto : idem, via l'appli de navigation de la voiture.
+  // Boutons « Naviguer » : FuelMap ne guide pas (1.8.9), il passe la main à l'appli GPS. Android (appli ou navigateur) : un seul
+  // bouton, un lien geo: — le téléphone ouvre l'appli GPS par défaut ou propose Waze / Google Maps / autre.
   // Ailleurs (PC, iPhone) : les deux liens web.
   var ONE_NAV = document.documentElement.hasAttribute('data-aa') || /Android/i.test(navigator.userAgent);
   function navLinks(s, cls) { // cls : classe du bouton principal ('primary') ou '' pour la liste de liens
     var label = (s.brand ? s.brand + ' ' : '') + titleCase(s.ville), ll = s.lat + ',' + s.lon;
-    if (ONE_NAV) return '<a class="' + cls + '" href="' + (document.documentElement.hasAttribute('data-aa') ? 'https://waze.com/ul?ll=' + ll + '&navigate=yes' : 'geo:' + ll + '?q=' + ll + '(' + encodeURIComponent(label) + ')') + '">🧭 Y aller</a>';
+    if (ONE_NAV) return '<a class="' + cls + '" href="' + (document.documentElement.hasAttribute('data-aa') ? 'https://waze.com/ul?ll=' + ll + '&navigate=yes' : 'geo:' + ll + '?q=' + ll + '(' + encodeURIComponent(label) + ')') + '">🧭 Naviguer</a>';
     return '<a class="' + cls + '" target="_blank" rel="noopener" href="https://waze.com/ul?ll=' + ll + '&navigate=yes">' + (cls ? '🚗 ' : '') + 'Waze</a>' +
       '<a class="' + (cls ? 'secondary' : '') + '" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + ll + '">' + (cls ? 'Maps' : 'Google Maps') + '</a>';
   }
@@ -394,7 +394,7 @@
     }
   }, 1000);
   document.addEventListener('fuelmap:plus', function () { if (themeKey() !== appliedKey) { applyTheme(); refreshMap(); } });
-  function applyCarColor() { document.documentElement.style.setProperty('--car', car().color || '#3b82f6'); } // curseur (point de position, flèche du guidage) à la couleur de la voiture
+  function applyCarColor() { document.documentElement.style.setProperty('--car', car().color || '#3b82f6'); } // curseur (point de position, téléphone et voiture) à la couleur de la voiture
   function hhmm(t) { return isFinite(t) ? new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'; }
   function openThemePicker() {
     buildCustom();
@@ -461,7 +461,7 @@
   // Couche canvas maison : un seul <canvas>, redessiné à chaque fin de déplacement. 10 000 stations ≈ quelques ms.
   // Deux calques : la nappe de prix (heatPane, sous les tracés) et, au-dessus, pastilles de prix + noms des villes (overlayPane).
   map.createPane('heatPane').style.zIndex = 380;
-  if (window.FuelSafety) FuelSafety.mapZones(map); // 1.8.7 : zones de radar toujours sur la carte (js/safety.js)
+  if (window.FuelSafety) { FuelSafety.mapZones(map); FuelSafety.zonesOn(state.radarZones !== false); } // zones de radar sur la carte (js/safety.js), sauf si décoché
   var StationLayer = L.Layer.extend({
     onAdd: function (m) {
       this._canvas = L.DomUtil.create('canvas', 'station-canvas leaflet-zoom-animated');
@@ -1116,7 +1116,7 @@
     $('carIcon').value = c && c.icon || 'arrow'; renderCarIcons();
     $('carName').focus();
   }
-  function renderCarIcons() { // curseur du guidage (voiture) : aperçu à la couleur choisie
+  function renderCarIcons() { // ma position sur l'écran de la voiture : aperçu à la couleur choisie
     var box = $('carIcons'); if (!box || !window.FuelCursors) return; var cur = $('carIcon').value || 'arrow';
     box.style.setProperty('--car', $('carColor').value || '#3b82f6');
     var P = window.__fuelmapPlus, open = function (k) { return !P || P.has('icons') || P.freeIcon(k); }, st = P ? P.status() : 'off'; // Plus : voile + cadenas sur les curseurs payants
@@ -1777,6 +1777,11 @@
       '<div class="legend"><span><i style="background:' + LEVEL_COLORS.ok + '"></i>plus de ½</span><span><i style="background:' + LEVEL_COLORS.mid + '"></i>¼ à ½</span><span><i style="background:' + LEVEL_COLORS.low + '"></i>moins de ¼</span><span><i style="background:' + LEVEL_COLORS.out + '"></i>dans la réserve</span><span><i style="background:#aab4c4"></i>pointillé : trajet d\'origine</span></div></div>';
 
     html += '<p class="hint">👇 Ce sont des <b>propositions</b> : change ou retire un arrêt, ou touche une station sur la carte pour t\'y arrêter. Le coût et le trajet sont recalculés.</p>';
+    // FuelMap prépare, l'appli GPS guide : tout le trajet d'un coup (lien « itinéraire » Google Maps avec les arrêts en étapes ;
+    // Waze n'accepte aucune étape par lien → bouton « 🧭 Naviguer » de chaque arrêt)
+    var wps = res.stops.filter(function (st) { return st.buyL >= 0.05; }).map(function (st) { return st.station.s.lat + ',' + st.station.s.lon; });
+    html += '<div class="row navall"><a class="primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + R.to.lat + ',' + R.to.lon + (wps.length ? '&waypoints=' + encodeURIComponent(wps.join('|')) : '') + '&travelmode=driving&dir_action=navigate">🧭 Tout le trajet dans Google Maps' + (wps.length ? ' (' + wps.length + ' arrêt' + (wps.length > 1 ? 's' : '') + ')' : '') + '</a></div>' +
+      '<p class="hint">Avec Waze : « 🧭 Naviguer » sur chaque arrêt, l\'un après l\'autre. Dans la voiture (Android Auto), la dernière appli GPS lancée prend le relais.</p>';
     html += '<ol class="timeline"><li><span class="dot">A</span><div class="tl-head"><b>📍 ' + esc(R.from.label) + '</b><span class="tl-km">km 0</span></div><div class="tl-sub">' + esc(c.name) + ' · ' + num(R.base.startFuelL) + ' L dans le réservoir</div></li>';
     if (!res.stops.length) html += '<li><span class="dot">✓</span><div class="tl-head"><b>Aucun arrêt nécessaire</b></div><div class="tl-sub">Tu as assez de carburant pour arriver. Tu peux quand même ajouter un arrêt en touchant une station sur la carte.</div></li>';
     res.stops.forEach(function (st, i) {
@@ -1922,6 +1927,8 @@
   // ------------------------------------------------------------------ démarrage
   $('neighbours').checked = !!state.neighbours;
   $('neighbours').addEventListener('change', function () { state.neighbours = this.checked; save(); rebuild(); if (this.checked) map.fire('moveend'); });
+  $('radarZones').checked = state.radarZones !== false;
+  $('radarZones').addEventListener('change', function () { state.radarZones = this.checked; save(); if (window.FuelSafety) FuelSafety.zonesOn(this.checked); });
   $('refreshData').addEventListener('click', function () { fetchData(false).then(function () { toast('Prix actualisés'); }); });
   function refreshPrices() { // bouton 🔄 (carte du téléphone, écran voiture) : l'icône tourne pendant le chargement
     var root = document.documentElement; if (root.classList.contains('refreshing')) return Promise.resolve();
@@ -1957,7 +1964,7 @@
   // Téléphone et écran voiture partagent les réglages (même stockage), mais chacun en garde une copie en mémoire : sans ceci, l'un
   // écraserait à sa prochaine sauvegarde ce que l'autre vient de changer (couleur, carburant, véhicule…). On relit donc les réglages
   // partagés dès que l'autre écran les modifie, et en revenant au premier plan. La vue de la carte reste propre à chaque écran.
-  var SHARED = ['cars', 'activeCar', 'fuel', 'theme', 'places', 'favs', 'brand', 'startE', 'neighbours', 'lastRoute', 'fillups', 'fillLog', 'notes', 'noteStyle', 'custom', 'themeAuto'];
+  var SHARED = ['cars', 'activeCar', 'fuel', 'theme', 'places', 'favs', 'brand', 'startE', 'neighbours', 'lastRoute', 'fillups', 'fillLog', 'notes', 'noteStyle', 'custom', 'themeAuto', 'radarZones'];
   function syncShared(raw) {
     var n; try { n = JSON.parse(raw || 'null'); } catch (e) { return; } if (!n || typeof n !== 'object') return;
     var changed = SHARED.filter(function (k) { return n[k] !== undefined && JSON.stringify(n[k]) !== JSON.stringify(state[k]); });
@@ -1965,6 +1972,7 @@
     changed.forEach(function (k) { state[k] = n[k]; });
     try { window.FM && window.FM.log('réglages repris de l’autre écran : ' + changed.join(', ')); } catch (e) { }
     applyTheme(); renderFuelChips(); renderCars(); renderPlaceChips(); refreshMap(); renderNotes();
+    if (window.FuelSafety) FuelSafety.zonesOn(state.radarZones !== false); var rzc = $('radarZones'); if (rzc) rzc.checked = state.radarZones !== false;
     document.dispatchEvent(new CustomEvent('fuelmap:state'));
   }
   window.addEventListener('storage', function (e) { if (e.key === STORE_KEY) syncShared(e.newValue); });

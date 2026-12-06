@@ -33,16 +33,16 @@ FuelMap affiche les prix des carburants de toutes les stations autour de toi et 
 • Indice de confiance « il y a du carburant ? » d'après l'heure du dernier prix déclaré : pratique en période de pénurie
 
 🧭 LE TRAJET OPTIMISÉ
-Indique ton niveau de carburant, ton départ et ton arrivée : FuelMap choisit les arrêts et le nombre de litres à mettre à chaque arrêt pour que le trajet te coûte le moins cher, en tenant compte du détour et d'une réserve de sécurité. Tu peux changer ou retirer un arrêt : le coût est recalculé.
+Un long trajet ? Indique ton niveau de carburant, ton départ et ton arrivée : FuelMap te dit où t'arrêter et combien mettre à chaque arrêt pour que le trajet te coûte le moins cher, en tenant compte du détour et d'une réserve de sécurité. Tu peux changer ou retirer un arrêt : le coût est recalculé. Ensuite, ton appli GPS habituelle (Google Maps, Waze…) te guide.
 
 📍 AUTOUR DE MOI
 Les stations classées par coût réel du plein (prix du carburant + trajet aller-retour), par note ou par fiabilité du prix, autour de ta position, d'une adresse ou de tes lieux (maison, travail…).
 
 🚗 DANS LA VOITURE (ANDROID AUTO)
-• La carte des prix en plein écran sur l'écran de la voiture
-• Guidage vocal vers la station ou sur tout un trajet avec plusieurs arrêts carburant
+• La carte des prix sur l'écran de la voiture
+• Tes arrêts carburant optimisés pour un long trajet, envoyés d'un toucher à ton appli GPS (la dernière lancée : Google Maps, Waze…)
 • Destination en un toucher : maison, travail, lieux enregistrés, rendez-vous de l'agenda
-• Prix revérifiés à l'approche d'un arrêt
+• Zones de radar surlignées sur la route
 • Écran pensé pour la conduite : peu d'éléments, grands boutons, blocage temporaire si l'on touche trop l'écran en roulant
 
 📒 CARNET ET BLOC-NOTES
@@ -149,7 +149,8 @@ plan. Localisation (au premier plan), notifications et agenda (lecture) sont des
 Configuration avancée › **Facteurs de forme** › Ajouter › **Android Auto** (accepter les conditions). Il faut une version
 contenant l'écran voiture sur un canal de test — c'est le cas. Google examine alors l'appli selon ses règles de qualité
 pour les voitures avant la sortie publique (catégorie **navigation**, la plus surveillée) :
-- guidage étape par étape avec fiche de manœuvre et temps restant : ✔ (FuelMap a son propre guidage) ;
+- catégorie **points d'intérêt** (carburant) depuis la 1.8.0 ; plus aucun guidage FuelMap depuis la 1.8.9 : c'est l'appli GPS
+  de la voiture (Google Maps, Waze…) qui guide ;
 - pas de clavier en roulant : ✔ (saisie de l'hôte : voix en roulant, clavier à l'arrêt) ;
 - pas de vidéo ni de texte long en roulant : ✔ (notes masquées en roulant) ;
 - verrouillage si trop de touchers : ✔.
@@ -159,19 +160,18 @@ Si la revue refuse la catégorie navigation, repli possible en « points d'inté
 
 ## 5. Version (Tests → Test interne, puis Production)
 
-AAB : `apk/FuelMap-1.8.8.aab` (versionCode 76). **Nom de la version** : `1.8.8`
+AAB : `apk/FuelMap-1.8.9.aab` (versionCode 77). **Nom de la version** : `1.8.9`
 
 **Notes de version** (500 max) :
 
 ```
 <fr-FR>
-• Android Auto : guidage par Google Maps OU Waze, au choix
-• FuelMap suit le même trajet en silence : zones de radar et avancement à jour
-• Trajet : chaque étape (trajet complet, arrêts, destination) s'envoie d'un toucher
-• Belgique : ~3 000 stations, avec le prix maximum officiel du jour
-• Zones de radar toujours visibles sur la carte, même dézoomée
-• Taille des textes réglable dans la voiture (Thème)
-• Nouveau téléphone : FuelMap Plus revient avec ta sauvegarde
+• FuelMap prépare, ton appli GPS guide : « Naviguer avec la dernière appli GPS lancée »
+• Trajet : où s'arrêter et combien mettre, chaque arrêt envoyé d'un toucher
+• Téléphone : tout le trajet et ses arrêts dans Google Maps en un bouton
+• Zones de radar surlignées sur la route (et une case pour les masquer)
+• Android Auto : menus en grand, sur tout l'écran
+• Ta position dans la voiture avec l'icône de ton choix
 </fr-FR>
 ```
 

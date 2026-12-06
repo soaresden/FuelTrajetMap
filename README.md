@@ -1,7 +1,8 @@
 # FuelTrajetMap (FuelMap)
 
-Carte des prix des carburants + **optimiseur de pleins sur trajet**, selon ton véhicule, et un **écran Android Auto**
-avec guidage multi-arrêts. Appli web installable (Android, iOS, PC) et appli Android, **sans backend** : une page
+Carte des prix des carburants + **optimiseur de pleins sur trajet** (où s'arrêter et combien mettre, sur un long trajet),
+selon ton véhicule, et un **écran Android Auto**. FuelMap est un répertoire de stations : il prépare, ton appli GPS
+(Google Maps, Waze…) guide. Appli web installable (Android, iOS, PC) et appli Android, **sans backend** : une page
 statique qui interroge directement les données officielles et fait tous les calculs sur l'appareil.
 Site en ligne : https://soaresden.github.io/FuelTrajetMap/
 
@@ -21,10 +22,9 @@ de litres mettre).
   <img src="docs/screens/voiture-station.jpg" alt="Android Auto : fiche station avec prix, coût du plein, comparaison SP98 et historique sur 30 jours" width="49%">
   <img src="docs/screens/voiture-reservoir.jpg" alt="Android Auto : trajet, étape Réservoir, jauge en huitièmes" width="49%">
   <img src="docs/screens/voiture-trajet.jpg" alt="Android Auto : trajet Tours → Nantes calculé, un arrêt proposé" width="49%">
-  <img src="docs/screens/voiture-guidage.jpg" alt="Android Auto : guidage, prochaine manœuvre en haut, bandeau de l'arrêt carburant en bas" width="49%">
   <img src="docs/screens/voiture-mavoiture.jpg" alt="Android Auto : panneau Ma voiture, carnet de pleins, carburant, consommation, couleur du curseur" width="49%">
 </p>
-<p align="center"><sub>Écran Android Auto (1193×480) : carte · fiche station · réservoir · arrêts · guidage · Ma voiture</sub></p>
+<p align="center"><sub>Écran Android Auto (1193×480) : carte · fiche station · réservoir · arrêts · Ma voiture</sub></p>
 
 ## Pourquoi c'est rapide
 
@@ -93,31 +93,29 @@ pour les arrêts retenus ; le sens de circulation des aires d'autoroute n'est pa
 
 ## Android Auto
 
-L'écran de la voiture est la vraie carte FuelMap, plein écran, pensée comme Waze ou Google Maps : **la carte d'abord,
-le reste par étapes**. Une colonne fine à gauche (logo et version en haut) porte cinq icônes, puis le zoom ＋/− :
+L'écran de la voiture est la vraie carte FuelMap : **la carte d'abord, le reste par étapes**. FuelMap ne guide pas : chaque
+arrêt part d'un toucher vers **la dernière appli GPS lancée** (Google Maps, Waze…). Une colonne fine à gauche (logo et version en haut) porte cinq icônes, puis le zoom ＋/− :
 
-- ⛽ **Stations** : Carte › Liste › Station › Guidage. Les prix sont écrits sur la carte ; le bouton du bas
+- ⛽ **Stations** : Carte › Liste › Station. Les prix sont écrits sur la carte ; le bouton du bas
   « 📋 N stations · dès x,xxx € » ouvre la liste. La fiche station donne le prix (et celui du SP98 entre parenthèses),
   le coût d'un plein et d'un complément, la fraîcheur du prix, la comparaison SP98, et l'**historique sur 30 jours**
   (la station, la moyenne à 10 km en rouge, les prix déclarés en croix).
-- 🧭 **Trajet** : Destination › Réservoir › Arrêts › Guidage. Destination par recherche (clavier ou voix de la
+- 🧭 **Trajet** : Destination › Réservoir › Arrêts. Destination par recherche (clavier ou voix de la
   voiture), favoris, agenda, ou dernier trajet préparé sur le téléphone. **Le niveau du réservoir est toujours demandé
-  avant le calcul.**
-- 🚨 **Pénurie** : Autour de moi › Station › Guidage, classé par note fraîcheur-distance-prix (les prix poussés
+  avant le calcul.** Étape Arrêts : « Trajet complet » (Google Maps : toutes les étapes d'un coup), chaque arrêt, puis la
+  destination, chacun envoyé d'un toucher à l'appli GPS.
+- 🚨 **Pénurie** : Autour de moi › Station, classé par note fraîcheur-distance-prix (les prix poussés
   automatiquement à heure fixe, type 00:01, sont pénalisés).
 - 🚗 **Ma voiture** : carnet de pleins (« ➕ J'ai fait le plein »), carburant préféré, option SP98, consommation, réservoir
-  connu ou **autonomie** (« je fais environ 600 km par plein » → réservoir déduit), couleur du curseur (9 teintes + roue
-  chromatique).
+  connu ou **autonomie** (« je fais environ 600 km par plein » → réservoir déduit), icône et couleur de ma position (9 teintes
+  + roue chromatique).
 - 🎨 **Thème** : les 12 thèmes, appliqués tout de suite.
 
-Les étapes s'affichent en **bulles** en haut (✓ = faite, touchable pour revenir) ; le contenu de l'étape est une carte
-flottante à gauche. En haut à gauche : la commune où l'on est et la taille de la zone affichée, puis les favorites.
+Les étapes s'affichent en **bulles** en haut (✓ = faite, touchable pour revenir) ; une étape ouverte prend toute la place
+libre de l'écran, en grands caractères. En haut à gauche : la commune où l'on est et la taille de la zone affichée, puis les favorites.
 
-**Guidage FuelMap multi-arrêts** (sans passer par Google Maps) : itinéraire OSRM par tous les arrêts carburant puis la
-destination, manœuvre suivante et heure d'arrivée affichées aussi par la voiture, voix dans les enceintes (« Arrêt
-carburant, … », numéros et directions des sorties, « GPS perdu » en tunnel avec estimation de la position). Bandeau
-« Arrêt 1/2 · station · prix · km [⏭ Passer] » ; « Remplacer l'arrêt » depuis une autre station ; à l'approche d'un arrêt,
-les prix sont revérifiés. Vue 2D ou 3D, recalcul si on sort de la route, arrêt automatique après l'arrivée.
+**Zones de radar** : portions de route surlignées en rouge et bleu (fixes dans la voiture, clignotantes sur le téléphone),
+jamais l'emplacement exact du radar ; une case des réglages les masque.
 
 **Les yeux sur la route** : en roulant, plus de 6 touchers en 10 s bloquent l'écran 3 s (barre qui se vide). Le clavier
 n'est proposé qu'à l'arrêt (règle de la voiture) ; en roulant, la voix. Bouton 📝 : dicter une note, retrouvée sur le
@@ -125,7 +123,7 @@ téléphone. L'écran partagé avec le lecteur de musique est géré : la page r
 
 Technique : la page web en mode voiture est dessinée sur la surface fournie par Android Auto (écran virtuel + WebView) ;
 les gestes de l'hôte (glisser, pincer, toucher) sont relayés à la page. Le service est déclaré en catégorie
-**navigation**, la seule qui donne droit au plein écran (`NavigationTemplate`) ; un hôte ancien a une version liste.
+**points d'intérêt** (carburant) : `MapWithContentTemplate`, notre carte + le panneau de l'hôte ; un hôte ancien a une version liste.
 Google n'affiche dans la voiture que les applis de ce type **installées depuis le Play Store** (voir la
 [doc de test](https://developer.android.com/training/cars/testing)). Pour tester sur PC sans voiture : le Desktop Head
 Unit du SDK Android (`apk/dhu/`, non versionné), avec le mode développeur d'Android Auto activé sur le téléphone.
@@ -240,7 +238,7 @@ changés).
 2. **Tests → Test interne** : téléverser l'AAB, créer la liste de testeurs (Gmail), envoyer le lien d'inscription ;
    installer depuis le Play Store. Pas de revue Google en test interne ; FuelMap apparaît alors dans la voiture.
 3. Sortie publique : test fermé de 14 jours avec 12 testeurs, puis revue Google, dont celle d'Android Auto (la catégorie
-   navigation est examinée de près ; FuelMap a son propre guidage).
+   points d'intérêt, FuelMap ne fait pas de guidage).
 
 **Nouvelle version** : monter ensemble `versionCode` (toujours croissant, jamais réutilisé : Google le grille dès qu'un
 AAB est téléversé) et `versionName` dans `apk/android/app/build.gradle`, `version` dans `js/config.js` et le nom du

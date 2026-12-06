@@ -17,7 +17,7 @@ js/car.js                              écran Android Auto (?aa=1) : rail + pann
 js/fillup.js                           carnet de pleins (question au démarrage près d'une station, pavé, km, stats)
 js/diag.js                             journal côté page (FM.log), export du zip de diagnostic
 js/sources.js, js/optimizer.js         chargement/normalisation des données ; algorithme d'arrêts (testé : tests/optimizer.test.js)
-js/safety.js                           (1.7.3) limitation de vitesse (Valhalla /locate) + zones de danger des radars (data/radars.json)
+js/safety.js                           zones de radar sur la carte = portions de route (data/radar-zones.json, 1.8.9) ; plus de limitation de vitesse
 js/themes.js, js/update.js             14 thèmes (7 clairs, 7 sombres ; anciens noms → FUELMAP_THEME_ALIASES) + 2 « Perso » construits
                                        dans app.js (buildCustom) ; mise à jour obligatoire
 js/cursors.js                          icônes du curseur de guidage (SVG maison vus de dessus, `car.icon`)
@@ -27,11 +27,11 @@ apk/                                   projet Capacitor ; apk/android = projet G
 apk/android/app/src/main/java/fr/soaresden/fuelmap/
   MainActivity.java                    Capacitor + mise à jour in-app Play + plugins (FuelAlert, Diag)
   auto/FuelCarAppService.java          session Android Auto (catégorie NAVIGATION), permission localisation, NavigationManager
-  auto/MapScreen.java                  NavigationTemplate : Y aller/Arrêter + ma position SEULEMENT (🔍 = Trajet › Destination, 📝 = colonne, via AndroidAuto.note()) ; manœuvre + ETA
+  auto/MapScreen.java                  MapWithContentTemplate (catégorie POI) : panneau de l'hôte (Naviguer, Mon trajet, Stations, Pénurie) + ma position ; sendPlan → appli GPS
   auto/NoteScreen.java                 bloc-notes : écran de saisie de l'hôte (voix en roulant, clavier à l'arrêt) → __fuelmapCar.addNote
   backup/BackupPlugin.java             sauvegarde dans un dossier choisi (SAF) : pickFolder / info / write / read / openFile
   auto/CarWebSurface.java              la page web dessinée sur l'écran voiture (VirtualDisplay + Presentation + WebView)
-  auto/SearchScreen.java, CarVoice.java  recherche d'adresse (clavier/voix de l'hôte) ; synthèse vocale du guidage
+  auto/SearchScreen.java, CarVoice.java  recherche d'adresse (clavier/voix de l'hôte) ; CarVoice n'est plus utilisé (plus de guidage depuis la 1.8.9)
   alert/                               alerte carburant (WorkManager 15 min) ; diag/ journal fichier + export zip
 .plus-archive/                         (ignoré par git) code de l'offre payante « Plus » mis de côté + NOTES.md / NOTES-carnet.md
 ```
@@ -39,7 +39,7 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
 ## Règles non négociables
 
 - **versionCode jamais réutilisé** : le Play Console grille un code dès qu'un AAB est téléversé, même en brouillon.
-  Dernier utilisé : **76 (1.8.8)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
+  Dernier utilisé : **77 (1.8.9)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
   de `version` dans `js/config.js`, et du nom de cache dans `sw.js`. Les trois ensemble, toujours.
 - Chaque livraison fournit : l'**AAB** (Play, signé avec la clé d'upload) et un commit. **Plus d'APK** : depuis la 1.5.9 Denis
   installe uniquement via le Play Store (tests internes). Les `*.apk`/`*.aab` sont ignorés par git ; ils vivent dans `apk/`.
@@ -64,6 +64,11 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
   Mode test : 5 touchers sur la version (téléphone) → Gratuit / Trial / Plus / normal (`localStorage['fuelmap-plustest']`).
   L'état passe à l'écran voiture par `localStorage['fuelmap-plus']` et à Android par les Preferences « license ».
   Détails et idées (thèmes perso) : `.plus-archive/NOTES.md`.
+- **FuelMap n'est PAS une appli de guidage (décision de Denis du 3/12/2026, 1.8.9)** : « il ne faut pas concurrencer Maps et Waze ».
+  C'est un répertoire de stations (POI) qui sert à ANTICIPER un long trajet : où s'arrêter, combien mettre, de façon optimisée.
+  Ensuite, l'appli GPS guide : bouton « 🧭 Naviguer avec la dernière appli GPS lancée » (voiture : `AndroidAuto.navPlan` →
+  ACTION_NAVIGATE SANS appli précise, l'hôte prend la dernière lancée ; téléphone : lien geo:, et « Tout le trajet dans Google Maps »).
+  Ne jamais réintroduire de guidage FuelMap (voix, manœuvres, vue tournée, compteur, bandeau d'arrêt…).
 - README : exemples avec des lieux et un véhicule fictifs (« Ma 208 », Tours → Nantes), jamais les données perso de Denis.
 - Heures publiées par l'État = heure de Paris, mais l'API ODS leur colle « +00:00 » à tort : on parse en local (`localMs`,
   `Europe/Paris` côté Java). Ne pas « corriger » ça.
@@ -71,8 +76,8 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
 ## Construire / tester
 
 - PC : `apk\construire-apk.bat` (Node + SDK Android 36 + JDK 21) → AAB seul (`gradlew.bat bundleRelease` ; le signing release
-  s'active si `keystore/keystore.properties` existe). Sur le PC de Denis : SDK dans `C:\Android\sdk` (pas de local.properties, le .bat pose
-  ANDROID_HOME) ; seul un JDK 17 est installé dans le PATH, or Capacitor 7 exige le **JDK 21** (le .bat prend `C:\Android\jdk-21` s'il existe).
+  s'active si `keystore/keystore.properties` existe). Sur le PC de Denis : SDK dans `D:\Android\sdk` (pas de local.properties, le .bat pose
+  ANDROID_HOME) ; seul un JDK 17 est installé dans le PATH, or Capacitor 7 exige le **JDK 21** (le .bat prend `D:\Android\jdk-21` s'il existe).
 - Tests d'écran dans le navigateur intégré : `.claude/launch.json` (« fuelmap », http-server sur le port 8137), page
   `index.html?car=1&aa=1` en 1193×480, puis dans la console : `__fuelmap.carStable(26,26,13,26); __fuelmap.carInsets(95,26,13,26);
   __fuelmap.fix={lat:47.394,lon:0.685,speed:0}; document.dispatchEvent(new CustomEvent('fuelmap:fix'))`. Les captures du panneau
@@ -135,6 +140,19 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
   `drawHeat` ignore une carte de taille nulle (sinon exception qui bloquait tout app.js).
 
 ## Écran voiture (js/car.js) — comportement attendu (refait en 1.5.9, façon Waze / Google Maps)
+
+> **1.8.9 : TOUT LE GUIDAGE FuelMap A ÉTÉ RETIRÉ** (voir les règles). Les notes ci-dessous sur le guidage (étape « Guidage », voix et
+> son réglage, vue 2D / 3D, N / Cap, flèche tournée `crot` / `carnav`, vue d'ensemble, voies, météo, bandeau `#carNext`, compteur
+> `#carSpeed`, bandeau de zone `#carZone`, position estimée en tunnel, prix revérifiés à l'approche, « Remplacer l'arrêt »,
+> deux boutons Maps / Waze et guidage muet) sont de l'HISTOIRE : ce code n'existe plus. Ce qui reste et vaut toujours : colonne,
+> bulles, étapes, Stations / Trajet / Pénurie / Notes / Ma voiture / Thème, favorites, commune, verrou « yeux sur la route »,
+> reprise de l'écran, gestes de l'hôte, panneau de l'hôte (lignes fixes).
+> Depuis la 1.8.9 : parcours Stations = Carte › Liste › Station ; Trajet = Destination › Réservoir › Arrêts (+ étape « map » sans
+> bulle = le trajet sur la carte, bouton du bas « 🧭 Nantes · 1 arrêt › » pour revenir) ; Pénurie = Autour de moi › Station.
+> Une étape ouverte prend TOUTE la place libre (Denis : « pas tout riquiqui ») : `#carPane` de la colonne au bord droit, du haut en
+> bas, textes plus grands, listes en grille (colonnes de 380 px × taille des textes), fiche station et historique côte à côte.
+> Ma position = le curseur choisi (`drawMe`, Ma voiture › « Position » ; flèche / citadine / scooter gratuits, le reste Plus), tourné
+> dans le sens de la marche, carte nord en haut ; « ma position » de l'hôte = centrer + suivre (`track`), un glisser le décroche.
 
 Denis veut un écran **épuré** : la carte d'abord, le reste **par étapes**. Colonne fine (60 px) à gauche : en tête l'icône de l'appli,
 « FuelMap » et la version (pour savoir qu'on est dans l'appli), puis icônes seules ⛽ Stations, 🧭 Trajet, 🚨 Pénurie, 🚗 Ma voiture, 🎨 Thème, et
@@ -311,6 +329,17 @@ l'étape est une **carte flottante** à gauche (`#carPane`, 330 px, hauteur selo
   (Denis a dû prendre un nouveau code) : l'empreinte du code (`fuelmap-beta`) part dans la sauvegarde (`plusCode`) et revient à la
   restauration. Rappel : un code FuelMap FM-… n'est PAS à usage unique (vérifié hors ligne) ; un code promo Google l'est, mais
   l'abonnement Google suit le compte Google.
+- 1.8.9 (décision de Denis du 3/12) : guidage FuelMap retiré partout (car.js 1 310 → ~760 lignes ; MapScreen sans NavigationTemplate,
+  RoutingInfo, voix). Un seul bouton « 🧭 Naviguer avec la dernière appli GPS lancée » (fiche station, lignes de l'étape Arrêts,
+  1re ligne du panneau de l'hôte) : `aaNav(plan)` sans `app` → MapScreen.sendNav sans `setPackage` (l'hôte choisit). Variantes gardées
+  dans sendPlan : A (un arrêt), D (destination), E (trajet complet = lien Google Maps avec étapes ; avec Waze par défaut, à vérifier).
+  Zones de radar = PORTIONS DE ROUTE (plus de disques) : `node tools/build-data.mjs radarzones` (Valhalla /locate puis OSRM arrière →
+  radar → avant, découpé à la longueur de la zone, radar à `frac` ; repli = la voie Valhalla recoupée), ~2 à 9 s par radar, incrémental
+  (fichier publié + `tools/radar-zones-seed.json`, budget `RZ_BUDGET_MIN` = 20 min dans l'Action). Dessin : liseré blanc + trait rouge
+  qui clignote rouge / bleu (téléphone) ; voiture : rouge fixe + bleu pointillé. Case « 🚨 Zones de radar sur la carte » (téléphone,
+  Données ; voiture, Thème) = `state.radarZones` (SHARED) → `FuelSafety.zonesOn`. Téléphone : « 🧭 Tout le trajet dans Google Maps
+  (N arrêts) » sous le résumé du trajet, « 🧭 Naviguer » par arrêt ; phrase d'intro de l'onglet Trajet (« où t'arrêter et combien mettre »).
+  Plus perd le « guidage dans la voiture » ; garde l'écran voiture, les icônes de position, les thèmes perso, l'analyse du carnet.
 État et journalisation : `__fuelmapCar.state()/dump()`. Plein : question « tu viens de faire le plein ? » (fillup.js) à gauche.
 
 ## Téléphone

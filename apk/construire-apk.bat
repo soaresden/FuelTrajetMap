@@ -3,8 +3,8 @@ rem Reconstruit l AAB release (Play Store, signe avec la cle d upload). Plus d A
 rem Prerequis : Node.js, SDK Android (platform 36), JDK 21, apk\android\keystore\keystore.properties (hors git).
 rem Avant : incrementer versionCode + versionName (apk\android\app\build.gradle), version (js\config.js), cache (sw.js).
 cd /d "%~dp0"
-if not defined ANDROID_HOME if exist C:\Android\sdk set ANDROID_HOME=C:\Android\sdk
-if exist C:\Android\jdk-21 set JAVA_HOME=C:\Android\jdk-21
+if not defined ANDROID_HOME if exist D:\Android\sdk set ANDROID_HOME=D:\Android\sdk
+if exist D:\Android\jdk-21 set JAVA_HOME=D:\Android\jdk-21
 if not exist ..\data\fr.json echo (info) data\ absent : lance d abord "node tools\build-data.mjs" a la racine.
 if not exist node_modules call npm install
 if exist www rmdir /s /q www

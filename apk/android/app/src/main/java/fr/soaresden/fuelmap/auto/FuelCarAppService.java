@@ -60,7 +60,7 @@ public class FuelCarAppService extends CarAppService {
                 if (!m.find()) return;
                 double lat = Double.parseDouble(m.group(1)), lon = Double.parseDouble(m.group(2));
                 if (android.os.SystemClock.uptimeMillis() - map.navAt < 5000 && Math.abs(lat - map.navLat) < 1e-4 && Math.abs(lon - map.navLon) < 1e-4) { Diag.i("FuelMapCar", "renvoi de notre propre demande : ignoré"); return; }
-                // « Navigue vers … » venu de l'Assistant ou d'une autre appli : guidage FuelMap vers ce point
+                // « Navigue vers … » venu de l'Assistant ou d'une autre appli : destination du Trajet (FuelMap propose les arrêts)
                 String label = intent.getData().getQueryParameter("q"); if (label != null) label = label.replaceFirst("^[-0-9.]+,[-0-9.]+\\(?", "").replaceFirst("\\)$", "");
                 map.surface.run("window.__fuelmapCar&&window.__fuelmapCar.goTo&&window.__fuelmapCar.goTo(" + lat + "," + lon + "," + org.json.JSONObject.quote(label == null || label.isEmpty() ? "Destination" : label) + ")");
             }

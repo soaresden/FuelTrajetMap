@@ -47,6 +47,7 @@
       <!-- TRAJET -->
       <div class="tab" data-tab="route">
         <h2>🧭 Trajet optimisé</h2>
+        <p class="hint">Un long trajet ? FuelMap te dit <b>où t'arrêter et combien mettre</b> pour payer le moins cher, sans tomber en panne. Ensuite, ton appli GPS (Google Maps, Waze…) te guide.</p>
         <div class="field">
           <label>⛽ 1 · Combien dans le réservoir ? <output id="startOut"></output></label>
           <div class="bars" id="startBars" role="slider" aria-label="Niveau de carburant en huitièmes"></div>
@@ -152,7 +153,7 @@
             <div class="row"><button type="button" id="paintPhoto" class="secondary">📷 Depuis une photo</button><button type="button" id="paintWeb" class="secondary">🔎 Trouver ma couleur</button></div>
             <input id="paintFile" type="file" accept="image/*" hidden>
           </div>
-          <div class="field"><label>Curseur du guidage <span id="carIconsTag"></span><span>sur l'écran de la voiture</span></label><div id="carIcons" class="cicons tel"></div><input id="carIcon" type="hidden" value="arrow"></div>
+          <div class="field"><label>Ma position <span id="carIconsTag"></span><span>sur l'écran de la voiture</span></label><div id="carIcons" class="cicons tel"></div><input id="carIcon" type="hidden" value="arrow"></div>
           <p class="hint">Astuce E85 : saisis ta conso réelle à l'éthanol (souvent +20 à +30 % par rapport au SP95).</p>
           <div class="row">
             <button type="submit" class="primary">Enregistrer</button>
@@ -175,6 +176,7 @@
         <h2 class="mt">🗄️ Données</h2>
         <p class="hint" id="dataInfo"></p>
         <div class="field check" style="margin:-6px 0 12px"><label style="margin-top:8px"><input id="neighbours" type="checkbox"> Pays voisins (Espagne, Portugal, Andorre, Italie) — chargés quand la carte ou un trajet y passe</label></div>
+        <div class="field check" style="margin:-6px 0 12px"><label style="margin-top:8px"><input id="radarZones" type="checkbox"> 🚨 Zones de radar sur la carte (portions de route en rouge et bleu ; aussi dans la voiture)</label></div>
         <button id="refreshData" class="secondary">Actualiser les prix maintenant</button>
         <h2 class="mt">🐞 Un souci ?</h2>
         <p class="hint">FuelMap tient un journal technique sur le téléphone (écran voiture, alertes, erreurs) : rien ne part sans toi. Après un problème, envoie le zip (mail, Drive…) avec deux mots sur ce que tu faisais. </p>
@@ -221,7 +223,7 @@
   <div id="plus" hidden><div class="sheet" role="dialog" aria-modal="true"><button id="plusClose" aria-label="Fermer">✕</button>
     <h2><span class="pbadge">Plus</span> FuelMap Plus</h2>
     <p id="plusWhy"></p>
-    <ul class="pperks"><li>🚗 La carte des prix et le guidage multi-arrêts <b>sur l'écran de la voiture</b> (Android Auto)</li><li>🏎️ <b>12 curseurs</b> en plus : décapotable, formule 1, fusée, paquebot…</li><li>🎨 <b>Tes thèmes perso</b> : tes couleurs, en clair et en sombre</li><li>📈 <b>L'analyse du carnet</b> : consommation réelle, €/100 km, kilomètres</li></ul>
+    <ul class="pperks"><li>🚗 La carte des prix et les arrêts de tes trajets <b>sur l'écran de la voiture</b> (Android Auto)</li><li>🏎️ <b>12 icônes de position</b> en plus : décapotable, formule 1, fusée, paquebot…</li><li>🎨 <b>Tes thèmes perso</b> : tes couleurs, en clair et en sombre</li><li>📈 <b>L'analyse du carnet</b> : consommation réelle, €/100 km, kilomètres</li></ul>
     <p class="hint">La carte des prix, le trajet optimisé, Proximité, le mode voiture du téléphone, le carnet et les notes restent gratuits.</p>
     <p><b>7 jours d'essai gratuit</b>, puis l'abonnement choisi, sans engagement.</p>
     <div id="plusOffers"></div>

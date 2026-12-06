@@ -363,7 +363,6 @@ html.wide #update .sheet { border-radius: 18px; }
 /* prix tout frais (≤ 2 h) : halo animé sur la carte, carte Proximité surlignée */
 .fresh-ring { position: absolute; left: 0; top: 0; width: 58px; height: 27px; margin: -13.5px 0 0 -29px; border-radius: 14px; border: 2px solid #39ff14; opacity: 0; animation: freshring 2.2s ease-out infinite; pointer-events: none; }
 html[data-carui] .fresh-ring { width: 74px; height: 32px; margin: -16px 0 0 -37px; border-radius: 16px; }
-html.crot .fresh-ring { transform: rotate(calc(-1 * var(--nav-rot, 0deg))); }
 @keyframes freshring { 0% { transform: scale(.35); opacity: .95; } 70% { transform: scale(1.15); opacity: 0; } 100% { opacity: 0; } }
 .card.fresh { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); box-shadow: 0 0 0 0 rgba(57,255,20,.35); animation: freshcard 2.4s ease-out infinite; }
 @keyframes freshcard { 0% { box-shadow: 0 0 0 0 rgba(57,255,20,.35); } 60% { box-shadow: 0 0 0 8px rgba(57,255,20,0); } 100% { box-shadow: 0 0 0 0 rgba(57,255,20,0); } }
@@ -449,15 +448,11 @@ html[data-carui] #mapButtons, html[data-carui] #carBtn, html[data-carui] #themeB
 .cdot.c3 { background: var(--accent); } .cdot.c2 { background: #ffd60a; } .cdot.c1 { background: #ff8c42; } .cdot.c0 { background: var(--muted); } .cdot.c-1 { background: var(--bad); }
 .cmsg { margin: 8px 4px; font-size: 16px; line-height: 1.35; color: var(--muted); } .cmsg small { font-size: 13px; }
 .csel-marker { position: absolute; left: 0; top: 0; width: 84px; height: 40px; margin: -20px 0 0 -42px; border-radius: 20px; border: 4px solid var(--accent); box-shadow: 0 0 0 2px rgba(0,0,0,.6), 0 0 16px var(--accent); animation: cselPulse 1.6s ease-in-out infinite; pointer-events: none; }
-html.crot .csel-marker { transform: rotate(calc(-1 * var(--nav-rot, 0deg))); }
 @keyframes cselPulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } } /* clignote doucement, sans grossir */
-.cstop-marker { width: 30px; height: 30px; border-radius: 50%; background: var(--panel); border: 3px solid var(--accent); display: flex; align-items: center; justify-content: center; font-size: 15px; box-shadow: 0 0 0 2px rgba(0,0,0,.4); }
-/* bouton « N stations » (étape Carte) et bandeau du prochain arrêt (guidage) */
-#carChip, #carNext { position: fixed; z-index: 712; left: var(--cleft); bottom: calc(var(--stable-b) + 10px); height: 52px; padding: 0 18px; border-radius: 999px; background: var(--panel); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; white-space: nowrap; max-width: calc(100vw - var(--cleft) - 320px); overflow: hidden; } /* place pour les favorites à droite */
+/* bouton « N stations » (étape Carte) */
+#carChip { position: fixed; z-index: 712; left: var(--cleft); bottom: calc(var(--stable-b) + 10px); height: 52px; padding: 0 18px; border-radius: 999px; background: var(--panel); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; white-space: nowrap; max-width: calc(100vw - var(--cleft) - 320px); overflow: hidden; } /* place pour les favorites à droite */
 #carChip b { color: var(--accent); font-size: 19px; } #carChip .ar { font-size: 22px; color: var(--muted); }
-#carChip[hidden], #carNext[hidden] { display: none; }
-#carNext { left: calc(var(--stable-l) + var(--rail) + (100vw - var(--stable-l) - var(--rail)) / 2); transform: translateX(-50%); font-size: 16px; font-weight: 600; padding-right: 6px; border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
-#carNext button { height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font-size: 15px; font-weight: 700; margin-left: 4px; }
+#carChip[hidden] { display: none; }
 /* toucher : petit rond qui s'efface, pour voir que l'écran a réagi */
 .ctap { position: fixed; z-index: 3500; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 45%, transparent); pointer-events: none; animation: ctap .45s ease-out forwards; }
 @keyframes ctap { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
@@ -503,31 +498,6 @@ html[data-carui] .fs-pad { gap: 4px; } html[data-carui] .fs-pad button { height:
 .fl-row b { display: block; font-size: 15px; } .fl-row small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fl-del { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); font-size: 15px; }
 
-/* ---- écran voiture : carte de station sur la carte, bandeau de guidage */
-#carGuide { position: fixed; z-index: 705; left: calc(var(--stable-l) + var(--rail) + 10px); top: calc(var(--stable-t) + 8px); background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.4); padding: 8px 10px 8px 12px; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - var(--rail) - 440px); }
-#carGuide[hidden] { display: none; } html.carpane-open #carGuide { left: calc(var(--stable-l) + var(--rail) + var(--carpane) + 10px); }
-#carGuide .gi { font-size: 38px; line-height: 1; flex: 0 0 auto; } #carGuide .gt { min-width: 0; }
-#carGuide .d { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; } #carGuide .d small { font-size: 13px; color: var(--warn); font-weight: 700; margin-left: 6px; }
-#carGuide .n { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px; }
-#carGuide .e { font-size: 13px; color: var(--muted); white-space: nowrap; }
-#carGuide button { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font-size: 18px; }
-.cguide-line { stroke: var(--accent); }
-
-/* ---- vue navigation (guidage) : carte orientée dans le sens de la marche, légèrement inclinée, la voiture au tiers bas */
-html[data-carui].crot #map { left: var(--nav-x) !important; top: var(--nav-y) !important; right: auto !important; bottom: auto !important; width: var(--nav-s); height: var(--nav-s); transform-origin: 50% 50%; transform: perspective(1200px) rotateX(var(--nav-tilt, 32deg)) rotate(var(--nav-rot, 0deg)); transition: transform .5s linear; will-change: transform; }
-html[data-carui].crot .leaflet-control-container { display: none; }
-#carArrow { position: fixed; z-index: 702; width: 0; height: 0; pointer-events: none; }
-#carArrow[hidden] { display: none; }
-#carArrow::before { content: ''; position: absolute; left: -16px; top: -22px; border-left: 16px solid transparent; border-right: 16px solid transparent; border-bottom: 34px solid var(--car, var(--accent)); filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 4px rgba(0,0,0,.8)); }
-#carArrow::after { content: ''; position: absolute; left: -9px; top: 4px; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 12px solid var(--panel); }
-html[data-carui].carnav #carGuide { left: var(--navleft); }
-/* guidage : les cartes de l'hôte prennent la gauche ; la colonne reste là, en colonne flottante juste à leur droite (sans le logo) */
-/* guidage : la colonne reste collée au bord GAUCHE, comme au repos (marge = celle de l'hôte, symétrique à droite), compacte et
-   centrée en hauteur : entre la carte de manœuvre de l'hôte (en haut à gauche) et sa carte « temps restant » (en bas à gauche). */
-html[data-carui].carnav #carRail { left: max(var(--stable-l), var(--edge-l, 10px)); right: auto; top: calc(var(--ctop) + 4px); bottom: calc(var(--stable-b) + 8px); transform: none; border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 5px; } /* guidage : toute la hauteur, comme au repos (logo, modes, zoom), collée au bord gauche */
-html[data-carui].carnav { --navleft: calc(max(var(--stable-l), var(--edge-l, 10px)) + var(--rail) + 8px); --navright: calc(var(--stable-r, 0px) + 8px); } /* jamais sur la colonne, même si les cartes de l'hôte sont étroites */
-html[data-carui].carnav #carNext { left: calc(var(--navleft) + (100vw - var(--navleft) - var(--navright)) / 2); max-width: calc(100vw - var(--navleft) - var(--navright) - 8px); }
-html[data-carui].carnav #carView { bottom: calc(var(--stable-b) + 72px); } /* 2D / 3D au-dessus du bandeau d'arrêt : le bandeau garde toute la largeur libre */
 
 /* couleur de la voiture (fiche véhicule) : teintes proposées, photo à toucher */
 .paintrow { display: flex; gap: 8px; } .paintrow input[type=text] { flex: 1; min-width: 0; }
@@ -559,9 +529,6 @@ h3.tgrp { margin: 14px 0 0; font-size: 14px; color: var(--muted); }
 html.csteps-low #carSteps { top: calc(max(var(--stable-t), 78px) + 6px); }
 html.csteps-low #carPane { top: calc(max(var(--stable-t), 78px) + 54px); max-height: calc(100vh - max(var(--stable-t), 78px) - 54px - var(--stable-b) - 8px); }
 #carSteps span.cstep { display: inline-flex; align-items: center; } .cstep.cback { flex: 0 0 34px; padding: 0; font-size: 20px; color: var(--text); }
-/* étape ouverte pendant un guidage : à droite des cartes de l'hôte (manœuvre, temps restant), jamais dessous */
-html[data-carui].carnav #carSteps, html[data-carui].carnav #carPane { left: var(--navleft); }
-html[data-carui].carnav.carpane-open #carGuide { display: none; }
 /* « Ma voiture » (écran voiture) */
 .cgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .copt { height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
@@ -571,11 +538,6 @@ html[data-carui].carnav.carpane-open #carGuide { display: none; }
 .cadj b { text-align: center; color: var(--text); font-size: 16px; font-variant-numeric: tabular-nums; }
 .ccols { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px 10px; padding: 6px 8px; justify-items: center; } .ccols .ccol { width: 100%; max-width: 40px; }
 .ccol { aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--line); } .ccol.on { box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--accent); }
-/* vue 2D / 3D du guidage : en bas à gauche de la partie libre */
-#carView { position: fixed; z-index: 712; left: calc(var(--stable-l) + 10px); bottom: calc(var(--stable-b) + 10px); display: flex; padding: 4px; gap: 4px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); }
-#carView[hidden] { display: none; }
-#carView button { width: 52px; height: 44px; border-radius: 999px; border: 0; background: transparent; color: var(--muted); font-size: 16px; font-weight: 800; }
-#carView button.on { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: var(--accent-ink); }
 .cperso { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); position: relative; }
 .cperso[style] { background: radial-gradient(circle, var(--cc) 0 46%, transparent 48%), conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
 .cwheelbox { display: flex; gap: 12px; align-items: center; padding: 4px; }
@@ -614,16 +576,10 @@ html[data-carui].cfavs #carChip { max-width: calc(100vw - var(--cleft) - 60px - 
 /* commune où l'on est (écran voiture) */
 #carTown { position: fixed; z-index: 711; left: var(--cleft); top: calc(var(--ctop) + 6px); height: 40px; padding: 0 16px; border-radius: 999px; background: var(--panel); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 18px; font-weight: 800; display: flex; align-items: center; white-space: nowrap; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 #carTown[hidden] { display: none; }
-html[data-carui].carnav #carTown { left: var(--navleft); }
-html[data-carui].carnav #carView { left: var(--navleft); }
 #carChip b.mx { color: var(--bad); font-size: 17px; }
 /* messages (toast) dans la voiture : en haut, centrés sur la carte, jamais sur les boutons du bas */
 html[data-carui] #toast { top: calc(max(var(--stable-t), 78px) + 8px); bottom: auto; left: calc(var(--stable-l) + var(--rail) + (100vw - var(--stable-l) - var(--rail)) / 2); font-size: 16px; padding: 10px 16px; }
 .stat.stale { border-color: var(--warn); color: var(--warn); font-weight: 700; }
-/* guidage : la carte tourne, les prix sont redressés — le cadre du moins cher / plus cher aussi */
-html.crot .pulse { transform: translate(-50%, -50%) rotate(calc(-1 * var(--nav-rot, 0deg))); }
-/* encart de guidage de la page (sans Android Auto) : la commune passe dessous */
-html[data-carui]:has(#carGuide:not([hidden])) #carTown { top: calc(var(--stable-t) + 112px); }
 /* écran étroit : la carte flottante ne remonte pas sous les boutons de l'hôte (en haut à droite) */
 html.cpane-low #carPane { top: calc(max(var(--stable-t), 78px) + 8px); max-height: calc(100vh - max(var(--stable-t), 78px) - 8px - var(--stable-b) - 8px); }
 /* favorites compactes : une ligne par station ; repliées = juste l'en-tête */
@@ -735,13 +691,9 @@ html.cpane-wide .c2col .cseg { margin-top: 0; }
 .plrow.off { opacity: .6; } .plrow .ico { font-size: 22px; } .plrow .pt { flex: 1; min-width: 0; display: flex; flex-direction: column; } .plrow .pt small { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plrow .nbtn { width: 34px; height: 34px; border: 0; background: transparent; font-size: 16px; }
 .plnew .chips { margin-bottom: 6px; }
-/* bandeau d'arrêt étroit (écran partagé) : le nom de la station se coupe en « … », le bouton Passer reste visible */
-#carNext .nxa { min-width: 0; overflow: hidden; text-overflow: ellipsis; } #carNext .nxb, #carNext button { flex-shrink: 0; }
-/* curseur du guidage : icônes vues de dessus (js/cursors.js), carrosserie à la couleur de la voiture */
+/* ma position (🚗 Ma voiture › Position) : icônes vues de dessus (js/cursors.js), carrosserie à la couleur de la voiture */
 .fcur .b { fill: var(--car, var(--accent)); } .fcur .s { fill: #000; opacity: .18; } .fcur .k { fill: #1b1f24; } .fcur .d { fill: #2a3846; }
 .fcur .w { fill: #f5f7fa; } .fcur .g { fill: #cfd6dd; } .fcur .r { fill: #e53935; } .fcur .y { fill: #fbbf24; } .fcur .p { fill: #f9a8d4; } .fcur .t { fill: #4a5562; }
-#carArrow.ico::before, #carArrow.ico::after { display: none; }
-#carArrow .fcur { position: absolute; left: -17px; top: -27px; width: 34px; height: 54px; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 2px 4px rgba(0,0,0,.55)); }
 .cicons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
 .cicons button { height: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 2px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font-size: 10px; line-height: 1.1; }
 .cicons button.on { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
@@ -797,89 +749,44 @@ html.wide #plus .sheet, html.wide #update .sheet { border-radius: 18px; }
 .tcol input[type=color] { width: 44px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; }
 .tbtns { margin-top: 14px; } .linkbtn { display: block; margin: 10px auto 0; border: 0; background: none; color: var(--muted); text-decoration: underline; font-size: 13px; }
 .cmode2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 6px; } .cmode2 .copt { height: 34px; font-size: 14px; }
-/* 1.7.3 : compteur + limitation (bas droite), zones de danger (rouge / bleu) ; en guidage la colonne descend en bas à gauche,
-   sous la fiche de manœuvre de l'hôte (sa carte « temps restant » n'existe plus) */
-#carSpeed { position: fixed; z-index: 713; right: calc(var(--safe-r) + 10px); bottom: calc(var(--stable-b) + 10px); display: flex; align-items: center; gap: 8px; pointer-events: none; }
-#carSpeed[hidden] { display: none; }
-#carSpeed .spd { width: 76px; height: 76px; border-radius: 50%; background: var(--panel); border: 3px solid var(--line); box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text); line-height: 1; }
-#carSpeed .spd b { font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums; } #carSpeed .spd small { font-size: 12px; color: var(--muted); font-weight: 700; margin-top: 2px; }
-#carSpeed .spd.over { border-color: #e3262f; background: #e3262f; } #carSpeed .spd.over b, #carSpeed .spd.over small { color: #fff; }
-#carSpeed .lim { width: 64px; height: 64px; border-radius: 50%; background: #fff; border: 8px solid #e3262f; box-sizing: border-box; box-shadow: var(--shadow); color: #111; font-size: 26px; font-weight: 900; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
-#carSpeed .lim.l3 { font-size: 21px; }
-#carZone { position: fixed; z-index: 713; right: calc(var(--safe-r) + 10px); bottom: calc(var(--stable-b) + 96px); padding: 5px; border-radius: 16px; background: #e3262f; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 150px; pointer-events: none; animation: cgyro 1s infinite; }
-#carZone[hidden] { display: none; }
-#carZone b, #carZone span { background: var(--panel); color: var(--text); padding: 2px 10px; border-radius: 9px; white-space: nowrap; }
-#carZone b { font-size: 16px; font-weight: 800; } #carZone span { font-size: 14px; font-weight: 700; }
-@keyframes cgyro { 0%, 49% { background: #e3262f; box-shadow: 0 0 18px 4px rgba(227, 38, 47, .75); } 50%, 100% { background: #1e5bff; box-shadow: 0 0 18px 4px rgba(30, 91, 255, .75); } } /* gyrophare : rouge / bleu, comme la zone sur la carte */
-html[data-carui].cspeed #carChip { max-width: calc(100vw - var(--cleft) - 60px - 180px - var(--safe-r)); }
-#carNext .nxe { flex-shrink: 0; margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--line); }
-@media (max-width: 999px) { #carNext .nxe { display: none; } }
-/* vue voiture (guidage ou suivi) : vitesse + limitation juste au-dessus de 2D / 3D, la zone de radar au-dessus ; le bandeau du bas
-   garde toute la largeur libre (demande de Denis, 1.7.6) */
-html[data-carui].crot #carSpeed { right: auto; left: var(--navleft, var(--cleft)); bottom: calc(var(--stable-b) + 136px); }
-html[data-carui].crot #carZone { right: auto; left: var(--navleft, var(--cleft)); bottom: calc(var(--stable-b) + 220px); }
-/* 1.7.4 : 2D / 3D + N / Cap ; en suivi hors guidage (crot sans carnav), le sélecteur se pose au-dessus du bouton du bas */
-#carView .vsep { width: 1px; align-self: stretch; margin: 6px 2px; background: var(--line); }
-#carView button.cov { font-size: 22px; } /* 🗺️ vue d'ensemble / 🎯 recentrer */
-#carArrow.cfree { transition: none; } /* posée sur la vraie position pendant qu'on regarde ailleurs */
-.ctip { margin-top: 10px; font-size: 14px; line-height: 1.35; }
-html[data-carui].crot:not(.carnav) #carView { left: var(--cleft); bottom: calc(var(--stable-b) + 72px); }
-#carArrow { transition: transform .5s linear; }
-
-/* 1.7.9 — carte flottante ouverte en vue voiture : vitesse et zone de radar à droite (elles la recouvraient) */
-html[data-carui].crot.cpanel #carSpeed { left: auto; right: calc(max(var(--stable-r), var(--safe-r)) + 10px); bottom: calc(var(--stable-b) + 10px); }
-html[data-carui].crot.cpanel #carZone { left: auto; right: calc(max(var(--stable-r), var(--safe-r)) + 10px); bottom: calc(var(--stable-b) + 96px); }
-/* voies (en haut, au milieu de la partie libre) */
-#carLanes { position: fixed; z-index: 712; top: calc(var(--ctop) + 6px); left: calc((var(--navleft, var(--cleft)) + 100vw - var(--navright, 16px)) / 2); transform: translateX(-50%); display: flex; gap: 4px; padding: 5px 7px; border-radius: 14px; background: #121826; border: 1px solid rgba(255,255,255,.18); box-shadow: var(--shadow); pointer-events: none; }
-#carLanes[hidden] { display: none; }
-#carLanes i { width: 34px; height: 42px; display: grid; place-items: center; color: rgba(255,255,255,.32); border-radius: 8px; }
-#carLanes i.ok { color: #fff; background: color-mix(in srgb, var(--accent) 75%, #000); }
-#carLanes svg { width: 26px; height: 26px; }
-/* destination : drapeau + nom sur la carte ; et sous la commune en haut à gauche, avec l'heure de départ et l'avancement */
-.cdest-marker { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -26px); transform-origin: 50% 26px; pointer-events: none; }
-html.crot .cdest-marker { transform: translate(-50%, -26px) rotate(calc(-1 * var(--nav-rot, 0deg))); }
-.cdest-marker i { font-style: normal; font-size: 26px; line-height: 26px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
-.cdest-marker span { margin-top: 2px; padding: 3px 9px; border-radius: 10px; background: var(--panel); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow); font: 800 14px/1.2 system-ui, sans-serif; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
-#carTown .cdst { font-size: 15px; font-weight: 800; color: var(--text); }
-/* avancement du trajet : barre au pied du bandeau du bas ; météo à venir en tête du bandeau */
-#carNext { overflow: hidden; }
-#carNext::after { content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: var(--pct, 0%); background: linear-gradient(90deg, var(--accent), var(--accent2)); }
-#carNext .nxw { margin-right: 8px; font-weight: 800; white-space: nowrap; }
-/* étape Arrêts pendant un guidage : simple liste */
-.crow.cstatic { cursor: default; }
-/* voix du guidage : carte flottante au-dessus des boutons de vue */
-#carVoice { position: fixed; z-index: 730; left: var(--navleft, var(--cleft)); bottom: calc(var(--stable-b) + 128px); width: 440px; max-width: calc(100vw - var(--navleft, var(--cleft)) - var(--navright, 16px)); background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 12px 36px rgba(0,0,0,.5); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-#carVoice[hidden] { display: none; }
-#carVoice .cvh { display: flex; align-items: center; justify-content: space-between; font-size: 16px; }
-#carVoice .cvh button { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--panel2); color: var(--text); font-size: 18px; }
-#carVoice .cvl { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-#carVoice .cvl button { min-height: 58px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; font-size: 14px; }
-#carVoice .cvl button small { font-size: 10.5px; color: var(--muted); line-height: 1.1; text-align: center; }
-#carVoice .cvl button.on { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
-#carVoice .cvv { display: flex; align-items: center; gap: 8px; }
-#carVoice .cvv button { height: 44px; min-width: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font-size: 20px; font-weight: 800; }
-#carVoice .cvv span { flex: 1; text-align: center; font-size: 15px; }
-#carVoice .cvv [data-vt] { font-size: 15px; padding: 0 12px; }
-#carVoice .cvn { margin: 0; font-size: 12px; line-height: 1.3; color: var(--muted); }
 
 /* 1.8.5 : taille des textes de la voiture (🎨 Thème › Taille des textes). Le zoom porte sur le CONTENU des cadres, jamais sur les
    cadres positionnés eux-mêmes (sinon leurs positions seraient agrandies aussi). La carte flottante s'élargit d'autant. */
 html[data-carui] #carPane > *, html[data-carui] #carSteps > *, html[data-carui] #carTown > *, html[data-carui] #carFavs > *, html[data-carui] #carNext > *, html[data-carui] #fillSheet > * { zoom: var(--cfs, 1); }
 html[data-carui] { --carpane: calc(330px * var(--cfs, 1)); }
 html[data-carui].cpane-wide #carPane { width: min(calc(620px * var(--cfs, 1)), calc(100vw - var(--cleft) - 16px)); }
-html[data-carui].carnav #carPane, html[data-carui] #carPane { max-width: calc(100vw - var(--cleft) - 16px); }
+html[data-carui] #carPane { max-width: calc(100vw - var(--cleft) - 16px); }
 .cfont { margin-bottom: 8px; }
 
-/* Android Auto : guidage par Google Maps OU Waze (deux boutons côte à côte) */
-.cgo2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.cgo2 .cbig, .cgo2 .csub { width: 100%; margin: 0; }
-.cfoot .cgo2 .cbig { font-size: 16px; padding: 0 6px; } /* « 🗺️ Google Maps » tient sur une demi-largeur */
-.cnavapp { margin-bottom: 6px; }
 
-/* 1.8.7 : zones de radar sur toute la carte (js/safety.js). Téléphone : gyrophare rouge / bleu. Android Auto (règle SA-1 : pas
-   d'animation sur l'écran de la voiture) : couleurs fixes, bandeau de zone compris. */
+/* 1.8.9 : zones de radar = portions de route surlignées (js/safety.js). Téléphone : gyrophare rouge / bleu. Android Auto (règle SA-1 :
+   pas d'animation sur l'écran de la voiture) : rouge fixe + bleu pointillé. */
 html:not([data-aa]) path.rzone { animation: rzblink 1s infinite; }
-@keyframes rzblink { 0%, 49% { stroke: #e3262f; fill: #e3262f; } 50%, 100% { stroke: #1e5bff; fill: #1e5bff; } }
-html:not([data-aa]) path.rzdot { animation-name: rzdot; }
-@keyframes rzdot { 0%, 49% { fill: #e3262f; } 50%, 100% { fill: #1e5bff; } }
-html[data-aa] #carZone { animation: none; background: #e3262f; box-shadow: 0 0 0 3px #1e5bff; }
+@keyframes rzblink { 0%, 49% { stroke: #e3262f; } 50%, 100% { stroke: #1e5bff; } }
+
+/* 1.8.9 : FuelMap n'a plus de guidage (Maps / Waze guident). Ma position = le curseur choisi, tourné dans le sens de la marche. */
+html[data-carui] .me-marker { display: none; }
+.cme { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: transform .5s linear; }
+.cme .fcur { position: absolute; left: -17px; top: -27px; width: 34px; height: 54px; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 2px 4px rgba(0,0,0,.55)); }
+/* 1.8.9 (Denis : « pas tout riquiqui ») : une étape ouverte prend TOUTE la place libre, de la colonne au bord droit, du haut en bas ;
+   textes plus grands ; listes et réglages sur deux colonnes quand la place le permet. */
+html[data-carui].carpane-open #carPane { width: auto; right: calc(max(var(--stable-r), var(--safe-r)) + 10px); max-width: none; height: calc(100vh - max(var(--stable-t), 78px) - 8px - var(--stable-b) - 8px); }
+html[data-carui].carpane-open.csteps-low #carPane { height: calc(100vh - max(var(--stable-t), 78px) - 54px - var(--stable-b) - 8px); }
+html[data-carui].carpane-open #carPane .clist { flex: 1 1 auto; }
+html[data-carui] #carPane .chead { font-size: 18px; min-height: 36px; } html[data-carui] #carPane .chead .nm { font-size: 20px; }
+html[data-carui] #carPane .crow { flex-basis: 66px; height: 66px; padding: 6px 12px; }
+html[data-carui] #carPane .crow .l1 { font-size: 19px; } html[data-carui] #carPane .crow .l1 .pr { font-size: 23px; } html[data-carui] #carPane .crow .l2 { font-size: 15px; }
+html[data-carui] #carPane .cbig { height: 60px; font-size: 21px; } html[data-carui] #carPane .csub { height: 46px; font-size: 17px; }
+html[data-carui] #carPane .cmsg { font-size: 19px; } html[data-carui] #carPane .ctg { font-size: 15px; } html[data-carui] #carPane .ctrip { font-size: 18px; }
+html[data-carui] #carPane .ccard .big { font-size: 40px; } html[data-carui] #carPane .ccard .ln { font-size: 17px; }
+html[data-carui].cpane-wide #carPane .clist { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(380px * var(--cfs, 1)), 1fr)); gap: 6px 10px; align-content: start; }
+html[data-carui].cpane-wide #carPane .clist > :not(.crow) { grid-column: 1 / -1; }
+html[data-carui].cpane-wide #carPane .clist > .chw { grid-column: auto; } /* Maison / Travail : une case comme les autres lignes */
+html[data-carui].cpane-wide #carPane .cfoot { display: flex; gap: 10px; } html[data-carui].cpane-wide #carPane .cfoot > * { flex: 1; margin-top: 0; }
+/* Trajet sur la carte : le bouton du bas ramène aux arrêts */
+#carChip.ctrip { font-weight: 800; }
+/* fiche station en panneau large : la fiche et l'historique des prix côte à côte (dense : l'historique remonte à côté de la fiche) */
+html[data-carui].cpane-wide #carPane .clist { grid-auto-flow: row dense; grid-auto-rows: max-content; } /* rangées à leur taille : la liste défile au lieu de les écraser */
+html[data-carui].cpane-wide #carPane .clist > .ccard, html[data-carui].cpane-wide #carPane .clist > .cchart { grid-column: auto; }
+html[data-carui] #carPane .cchart svg { max-height: 200px; }
+.navall { margin: 4px 0 2px; } .navall a { text-decoration: none; text-align: center; }

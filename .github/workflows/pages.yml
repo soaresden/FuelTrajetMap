@@ -10,7 +10,7 @@ concurrency: { group: pages, cancel-in-progress: true }
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: '${{ steps.deployment.outputs.page_url }}' }
+    environment: { name: github-pages, url: '${{ steps.deploy1.outputs.page_url || steps.deployment.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,7 +22,7 @@ jobs:
         run: |
           mkdir -p data/hist
           site=https://soaresden.github.io/FuelTrajetMap/data
-          for f in fr es pt ad it fr-brands fr-habits radars; do curl -sfL --max-time 60 -o data/$f.json $site/$f.json || rm -f data/$f.json; done
+          for f in fr es pt ad it be fr-brands fr-habits radars radar-zones; do curl -sfL --max-time 60 -o data/$f.json $site/$f.json || rm -f data/$f.json; done
           for d in $(seq -w 1 95); do echo $d; done | xargs -P 16 -I{} sh -c "curl -sfL --max-time 60 -o data/hist/{}.json $site/hist/{}.json || rm -f data/hist/{}.json"
           ls -la data; ls data/hist | wc -l
       - run: node tools/build-data.mjs
@@ -31,7 +31,15 @@ jobs:
         with: { enablement: true }   # active GitHub Pages tout seul au premier passage
       - uses: actions/upload-pages-artifact@v3
         with: { path: _site }
+      # Publication en deux essais : le 26/11 et le 4/12, l'archive était bien téléversée mais deploy-pages ne la « voyait » pas
+      # encore (« No artifacts named github-pages », retard côté GitHub) → site pas mis à jour + e-mail d'échec. On réessaie 60 s après.
+      - id: deploy1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deploy1.outcome == 'failure'
+        run: sleep 60
       - id: deployment
+        if: steps.deploy1.outcome == 'failure'
         uses: actions/deploy-pages@v4
       # Contrôle de fraîcheur, en dernier (le site est publié quoi qu'il arrive) : si les prix français ont plus de 12 h, l'exécution
       # échoue et GitHub envoie un e-mail (à qui a modifié le planning en dernier) — sinon personne ne verrait que les prix vieillissent.
