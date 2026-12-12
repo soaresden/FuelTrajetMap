@@ -160,18 +160,17 @@ Si la revue refuse la catégorie navigation, repli possible en « points d'inté
 
 ## 5. Version (Tests → Test interne, puis Production)
 
-AAB : `apk/FuelMap-1.8.9.aab` (versionCode 77). **Nom de la version** : `1.8.9`
+AAB : `apk/FuelMap-1.9.1.aab` (versionCode 79). **Nom de la version** : `1.9.1`
 
 **Notes de version** (500 max) :
 
 ```
 <fr-FR>
-• FuelMap prépare, ton appli GPS guide : « Naviguer avec la dernière appli GPS lancée »
-• Trajet : où s'arrêter et combien mettre, chaque arrêt envoyé d'un toucher
-• Téléphone : tout le trajet et ses arrêts dans Google Maps en un bouton
-• Zones de radar surlignées sur la route (et une case pour les masquer)
-• Android Auto : menus en grand, sur tout l'écran
-• Ta position dans la voiture avec l'icône de ton choix
+• Android Auto : la carte suit ta voiture toute seule
+• Android Auto : le zoom s'adapte à ta vitesse (le quartier en ville, plus large sur autoroute)
+• Android Auto : tous les thèmes visibles d'un coup, quelle que soit la taille des textes
+• Android Auto : la colonne de gauche tient en entier sur tous les écrans
+• Appli Android plus légère
 </fr-FR>
 ```
 

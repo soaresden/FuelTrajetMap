@@ -39,7 +39,7 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
 ## Règles non négociables
 
 - **versionCode jamais réutilisé** : le Play Console grille un code dès qu'un AAB est téléversé, même en brouillon.
-  Dernier utilisé : **77 (1.8.9)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
+  Dernier utilisé : **79 (1.9.1)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
   de `version` dans `js/config.js`, et du nom de cache dans `sw.js`. Les trois ensemble, toujours.
 - Chaque livraison fournit : l'**AAB** (Play, signé avec la clé d'upload) et un commit. **Plus d'APK** : depuis la 1.5.9 Denis
   installe uniquement via le Play Store (tests internes). Les `*.apk`/`*.aab` sont ignorés par git ; ils vivent dans `apk/`.
@@ -340,6 +340,15 @@ l'étape est une **carte flottante** à gauche (`#carPane`, 330 px, hauteur selo
   Données ; voiture, Thème) = `state.radarZones` (SHARED) → `FuelSafety.zonesOn`. Téléphone : « 🧭 Tout le trajet dans Google Maps
   (N arrêts) » sous le résumé du trajet, « 🧭 Naviguer » par arrêt ; phrase d'intro de l'onglet Trajet (« où t'arrêter et combien mettre »).
   Plus perd le « guidage dans la voiture » ; garde l'écran voiture, les icônes de position, les thèmes perso, l'analyse du carnet.
+- 1.9.0 (code 78) : R8 en release (code Android 12,3 → 2,1 Mo, exigence Play « DEX » de février 2027).
+- 1.9.1 (demandes de Denis du 12/12) : (1) la carte SUIT la voiture d'office (`track` vrai au départ, nord en haut) et son zoom dépend de la
+  vitesse lissée sur ~6 s (`ZOOMS` : 30 km/h → 14,5 ; 50 → 14 ; 80 → 13 ; 110 → 12 ; 130 → 11,5), par pas d'au moins un demi-niveau et au
+  plus toutes les 4 s ; rien ne change tant qu'on n'a pas roulé. Zoom à la main pendant le suivi = écart gardé (`spd.bias`), remis à zéro
+  par « ma position ». Glisser la carte / toucher une station décroche ; reprise seule après 25 s sans toucher en roulant (> 10 km/h,
+  carte au repos), jamais sur « Voir le trajet ». Ce n'est PAS du guidage : pas de carte tournée. Voir `state().kmh / zoomVitesse`.
+  (2) Colonne : tient toujours en entier, sans défiler (boutons qui se partagent la hauteur, en-tête allégé sous 520 / 430 px).
+  (3) Écran Thème (`.clist.cfit`) : réglages sur une ligne, 8 + 8 thèmes qui se partagent la hauteur, tout visible de 100 à 150 % ;
+  en dernier recours le contenu est réduit juste ce qu'il faut.
 État et journalisation : `__fuelmapCar.state()/dump()`. Plein : question « tu viens de faire le plein ? » (fillup.js) à gauche.
 
 ## Téléphone

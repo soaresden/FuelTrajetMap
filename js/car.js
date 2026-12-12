@@ -214,7 +214,7 @@
     document.documentElement.classList.toggle('cpane-low', show); // panneau sur toute la largeur : il passe sous le bouton « ma position » de l'hôte
     if (!selected && selMarker) { try { selMarker.remove(); } catch (e) { } selMarker = null; window.__carSel = null; A.refreshMap(); } // plus de station choisie : plus de marqueur
     if (!show) { listEl = null; return; }
-    var c = A.car(), head = '', body = '', foot = '', fuelLabel = A.FUELS[A.FUEL_INDEX[c.fuel]].label;
+    var c = A.car(), head = '', body = '', foot = '', fit = false, fuelLabel = A.FUELS[A.FUEL_INDEX[c.fuel]].label;
     if (step === 'list' && mode === 'map') {
       var vs = viewStations();
       if (!A.stations.length) body = '<p class="cmsg">⏳ Chargement des prix…</p>';
@@ -319,19 +319,21 @@
       foot = '<button class="cbig" data-dictate>🎤 Dicter une note</button>';
     } else if (step === 'pick') {
       var T = A.themes || {}, au = A.state.themeAuto || {}, auto = !!au.on, okP = A.plusThemes();
-      head = '<span>Couleurs de l\'appli et de la carte</span>';
       // Statique : un thème ; Automatique : le clair touché sert le jour, le sombre touché la nuit (lever / coucher du soleil, tunnels)
       var thm = function (dark) { return '<div class="cthemes">' + Object.keys(T).filter(function (k2) { return !!T[k2].dark === dark && (!T[k2].perso || okP); }).map(function (k2) {
         var t = T[k2], on = auto ? k2 === (au.day || 'jour') || k2 === (au.night || 'nuit') : k2 === A.state.theme;
-        return '<button class="cth' + (on ? ' on' : '') + '" data-theme="' + k2 + '" style="background:' + t.bg + ';color:' + t.text + ';border-color:' + (on ? t.accent : t.line) + '"><i style="background:' + t.accent + '"></i>' + t.emoji + ' ' + t.name + (auto && on ? (dark ? ' · nuit' : ' · jour') : '') + '</button>'; }).join('') + '</div>'; };
-      body = '<div class="cadj cfont"><span>🔠 Taille des textes</span><button data-cfs="-1" aria-label="Plus petit">A−</button><b>' + Math.round(fontK * 100) + ' %</b><button data-cfs="1" aria-label="Plus grand">A+</button></div>' +
-        '<div class="cmode2"><button class="copt' + (auto ? '' : ' on') + '" data-tmode="static">Statique</button><button class="copt' + (auto ? ' on' : '') + '" data-tmode="auto">🌗 Automatique</button></div>' +
-        '<div class="c2col"><div><div class="ctg">☀️ Clairs' + (auto ? ' · le jour' : '') + '</div>' + thm(false) + '</div><div><div class="ctg">🌙 Sombres' + (auto ? ' · la nuit' : '') + '</div>' + thm(true) + '</div></div>' +
-        '<div class="ctg">🚨 Zones de radar sur la carte</div><div class="cmode2"><button class="copt' + (A.state.radarZones !== false ? ' on' : '') + '" data-rz="1">Affichées</button><button class="copt' + (A.state.radarZones === false ? ' on' : '') + '" data-rz="0">Masquées</button></div>' +
+        return '<button class="cth' + (on ? ' on' : '') + '" data-theme="' + k2 + '" style="background:' + t.bg + ';color:' + t.text + ';border-color:' + (on ? t.accent : t.line) + '"><i style="background:' + t.accent + '"></i>' + '<span>' + t.emoji + ' ' + t.name + '</span></button>'; }).join('') + '</div>'; };
+      var rz = A.state.radarZones !== false; fit = true;
+      body = '<div class="ctop3"><div class="cfont"><button data-cfs="-1" aria-label="Textes plus petits">A−</button><b>' + Math.round(fontK * 100) + ' %</b><button data-cfs="1" aria-label="Textes plus grands">A+</button></div>' +
+        '<div class="cmode2"><button class="copt' + (auto ? '' : ' on') + '" data-tmode="static">Statique</button><button class="copt' + (auto ? ' on' : '') + '" data-tmode="auto">🌗 Auto</button></div>' +
+        '<button class="copt crz' + (rz ? ' on' : '') + '" data-rz="' + (rz ? 0 : 1) + '">🚨 Radars : ' + (rz ? 'oui' : 'non') + '</button></div>' +
+        '<div class="cth2"><div><div class="ctg">☀️ Clairs' + (auto ? ' · le jour' : '') + '</div>' + thm(false) + '</div><div><div class="ctg">🌙 Sombres' + (auto ? ' · la nuit' : '') + '</div>' + thm(true) + '</div></div>' +
         (okP ? '<div class="cnote ctip">✏️ Les couleurs de ✨ Perso clair et 🌟 Perso sombre se choisissent sur le téléphone : bouton 🎨 de la carte, puis ✏️ sur le thème.</div>' : '');
     }
-    pane.innerHTML = (head ? '<div class="chead">' + head + '</div>' : '') + '<div class="clist">' + body + '</div>' + (foot ? '<div class="cfoot">' + foot + '</div>' : '');
+    pane.innerHTML = (head ? '<div class="chead">' + head + '</div>' : '') + '<div class="clist' + (fit ? ' cfit' : '') + '">' + body + '</div>' + (foot ? '<div class="cfoot">' + foot + '</div>' : '');
     listEl = pane.querySelector('.clist'); listEl.scrollTop = scrollKeep;
+    // écran très bas ou très étroit avec de gros textes : le contenu est réduit juste ce qu'il faut pour que tout reste visible
+    if (fit) for (var zk = fontK; zk > 0.7 && listEl.scrollHeight > listEl.clientHeight + 1;) { zk -= 0.05; listEl.style.zoom = zk; }
   }
 
   // L'écran voiture est recréé quand sa taille change (passage en écran partagé avec le lecteur de musique…) : on mémorise
@@ -443,14 +445,41 @@
     else { meMk.setLatLng([f.lat, f.lon]); if (meMk._html !== html) meMk.setIcon(ic()); }
     meMk._html = html; meMk._hd = hd;
   }
-  // Bouton « ma position » de l'hôte : la carte se centre sur la voiture et la suit ; la déplacer du doigt (ou toucher une station) la décroche.
-  var track = false;
+  // ---- la carte suit la voiture (1.9.1, demande de Denis) : d'office, nord en haut, et son zoom dépend de la vitesse (en ville on voit
+  // le quartier, sur autoroute ~25 km). Déplacer la carte du doigt (ou toucher une station) la décroche ; en roulant, elle reprend
+  // toute seule après 25 s sans toucher l'écran, ou tout de suite avec le bouton « ma position » de l'hôte.
+  var track = true, touched = 0, RESUME_MS = 25000;
+  var spd = { v: 0, t: 0, at: null, moved: false, bias: 0, zt: 0 }; // v = vitesse lissée (km/h) ; bias = zoom choisi à la main, gardé en plus ou en moins
+  var ZOOMS = [[30, 14.5], [50, 14], [80, 13], [110, 12], [130, 11.5]];
+  function speedIn(f) { // vitesse lissée sur ~6 s : un feu rouge ou un coup de frein ne fait pas bouger le zoom
+    var now = Date.now(), dt = spd.t ? (now - spd.t) / 1000 : 0, x = f.speed != null && !isNaN(f.speed) ? f.speed * 3.6 : null;
+    if (x == null) x = spd.at && dt > 0.3 && dt < 20 ? Math.min(200, A.haversine(f.lat, f.lon, spd.at.lat, spd.at.lon) / dt * 3600) : spd.v; // GPS sans vitesse : distance / temps
+    spd.v += (x - spd.v) * (1 - Math.exp(-Math.min(dt, 10) / 6)); spd.t = now; spd.at = { lat: f.lat, lon: f.lon };
+    if (spd.v > 10) spd.moved = true;
+  }
+  function speedZoom() {
+    var v = spd.v, Z = ZOOMS, z = v <= Z[0][0] ? Z[0][1] : Z[Z.length - 1][1];
+    for (var i = 1; i < Z.length; i++) if (v > Z[i - 1][0] && v <= Z[i][0]) z = Z[i - 1][1] + (v - Z[i - 1][0]) / (Z[i][0] - Z[i - 1][0]) * (Z[i][1] - Z[i - 1][1]);
+    return Math.max(8, Math.min(17, Math.round((z + spd.bias) * 4) / 4));
+  }
+  function keepZoom(z) { if (track && spd.moved) { spd.bias = 0; spd.bias = Math.max(-3, Math.min(3, z - speedZoom())); } } // zoom à la main pendant le suivi : on garde l'écart
   function followMe(force) {
-    var f = A.fix; if (!f) return; var z = Math.max(13, A.map.getZoom());
-    if (force) A.map.setView([f.lat, f.lon], z, { animate: false }); else A.map.panTo([f.lat, f.lon], { animate: true, duration: 0.5, easeLinearity: 1 });
+    var f = A.fix, m = A.map; if (!f || pz || m._animatingZoom) return; A.setFollow(false);
+    var now = Date.now(), cur = m.getZoom(), z = cur;
+    if (spd.moved) { var w = speedZoom(); if (force || Math.abs(w - cur) >= 0.5 && now - spd.zt > 4000) { z = w; spd.zt = now; } } // par petits pas, au plus un toutes les 4 s
+    else if (force) z = Math.max(13, cur);
+    if (force) m.setView([f.lat, f.lon], z, { animate: false });
+    else if (z !== cur) m.setView([f.lat, f.lon], z, { animate: true });
+    else m.panTo([f.lat, f.lon], { animate: true, duration: 0.9, easeLinearity: 1 });
+  }
+  function onFix() {
+    speedIn(A.fix);
+    var seen = step === 'map' || step === 'list' && mode === 'map'; // un panneau couvre la carte : inutile de la bouger
+    if (!track && mode === 'map' && step === 'map' && spd.v > 10 && Date.now() - touched > RESUME_MS) { track = true; log('voiture : la carte suit de nouveau la voiture'); }
+    if (track && seen) followMe(false);
   }
   function recenter() {
-    track = true; A.setFollow(false); log('voiture : la carte suit la position');
+    track = true; spd.bias = 0; A.setFollow(false); log('voiture : la carte suit la position');
     if (A.fix) followMe(true); else A.locate().then(function () { followMe(true); }).catch(function () { });
   }
 
@@ -559,7 +588,7 @@
     if (lock.hits.length > 6) { lock.hits = []; lock.until = now + 3000; lockShow(); return false; }
     return true;
   }
-  function gesture() { var now = Date.now(), fresh = now - lock.lastGesture > 700; lock.lastGesture = now; return fresh ? spend() : !locked(); } // un glisser = une action, pas une par événement
+  function gesture() { touched = Date.now(); var now = touched, fresh = now - lock.lastGesture > 700; lock.lastGesture = now; return fresh ? spend() : !locked(); } // un glisser = une action, pas une par événement
   function lockShow() {
     log('voiture : écran bloqué 3 s (trop de touchers en roulant)');
     lockBox.innerHTML = '<div><b>🚗 Les yeux sur la route</b><small>L\'écran se débloque dans un instant</small><span class="bar"><i></i></span></div>'; lockBox.hidden = false;
@@ -567,7 +596,7 @@
   }
   document.addEventListener('click', function (e) { if (!spend()) { e.stopPropagation(); e.preventDefault(); } }, true);
   document.addEventListener('pointerdown', function (e) { // repère visuel du toucher : on voit tout de suite que l'écran a réagi
-    lastX = e.clientX; if (locked()) return;
+    lastX = e.clientX; touched = Date.now(); if (locked()) return;
     var r = document.createElement('i'); r.className = 'ctap'; r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px'; document.body.appendChild(r);
     setTimeout(function () { r.remove(); }, 450);
   }, true);
@@ -611,8 +640,8 @@
     });
     clearTimeout(pzEnd); pzEnd = setTimeout(endPinch, 220);
   }
-  function endPinch() { if (!pz) return; var m = A.map, z = pz.z; pz = null; cancelAnimationFrame(pzRaf); pzRaf = 0; m._resetView(m.getCenter(), m._limitZoom(z)); } // comme la fin d'un pincer Leaflet
-  function zoomBy(d) { var m = A.map; A.setFollow(false); m.setZoom(Math.round(m.getZoom()) + d); }
+  function endPinch() { if (!pz) return; var m = A.map, z = pz.z; pz = null; cancelAnimationFrame(pzRaf); pzRaf = 0; z = m._limitZoom(z); m._resetView(m.getCenter(), z); keepZoom(z); } // comme la fin d'un pincer Leaflet
+  function zoomBy(d) { var m = A.map; A.setFollow(false); var z = m._limitZoom(Math.round(m.getZoom()) + d); m.setZoom(z); keepZoom(z); }
 
   // ---- la commune où l'on est (en haut à gauche de la carte) : pour se repérer d'un coup d'œil. Demandée au service d'adresses
   // tous les ~600 m (Géoplateforme IGN, puis l'ancienne API Adresse, puis Photon hors de France).
@@ -651,7 +680,7 @@
     center();
     document.addEventListener('fuelmap:stations', function () { schedule(); if (wantRoute && !computing && !routeReady && !routeErr) compute(); });
     document.addEventListener('fuelmap:fix', function () {
-      center(); drawMe(); if (track) followMe(false); updateTown(); plusCheck();
+      center(); drawMe(); onFix(); updateTown(); plusCheck();
       if (wantRoute && !computing && !routeReady && !routeErr) compute();
       else if (step === 'list' && (!listEl || listEl.scrollTop < 10)) schedule();
     });
@@ -669,12 +698,12 @@
     setTimeout(function () { if (!A.fix) render(); }, 12500);
     // trajet préparé sur le téléphone il y a peu : on le propose d'office, en commençant par le niveau du réservoir
     var lr = A.state.lastRoute;
-    if (restoreSession()) { if (wantRoute) compute(); }
+    if (restoreSession()) { if (mode === 'route') track = false; if (wantRoute) compute(); }
     else if (lr && lr.to && Date.now() - lr.ts < 3 * 3600 * 1000) { dest = { label: lr.to.label, lat: +lr.to.lat, lon: +lr.to.lon }; mode = 'route'; step = 'fuel'; }
     render();
   }
   start();
-  function state() { return { mode: mode, step: step, track: track, dest: dest, selected: selected ? { id: selected.id, ville: selected.ville } : null, computing: computing, routeReady: routeReady, routeErr: routeErr, sortAsc: sortAsc, lastX: lastX, locked: locked(), listScroll: listEl ? listEl.scrollTop : null, rows: pane.querySelectorAll('.crow').length, zoom: A ? A.map.getZoom() : null, size: innerWidth + '×' + innerHeight }; }
+  function state() { return { mode: mode, step: step, track: track, kmh: Math.round(spd.v), zoomVitesse: A && A.map ? speedZoom() : null, dest: dest, selected: selected ? { id: selected.id, ville: selected.ville } : null, computing: computing, routeReady: routeReady, routeErr: routeErr, sortAsc: sortAsc, lastX: lastX, locked: locked(), listScroll: listEl ? listEl.scrollTop : null, rows: pane.querySelectorAll('.crow').length, zoom: A ? A.map.getZoom() : null, size: innerWidth + '×' + innerHeight }; }
   function dump() { try { log('écran voiture : ' + JSON.stringify(state()) + ' | carte zoom ' + A.map.getZoom() + ' centre ' + JSON.stringify(A.map.getCenter()) + ' taille ' + JSON.stringify(A.map.getSize()) + ' | GPS ' + JSON.stringify(A.fix)); } catch (e) { } }
   // Pour Android (catégorie POI) : arrêts carburant restants du trajet préparé + destination, à envoyer à Maps / Waze.
   function navPt(s) { var k = A.pick(s, A.fuelsFor(A.car().fuel)); return { lat: s.lat, lon: s.lon, label: plainName(s), price: k >= 0 ? A.price3(s.p[k]) + ' €' : '' }; }
