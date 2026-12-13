@@ -817,4 +817,13 @@ html[data-carui].cpane-wide #carPane .cfoot .cbig { flex: 2 1 0; } html[data-car
 html.cpane-tight .c2col .cadj { grid-template-columns: 44px minmax(0, 1fr) 44px; } html.cpane-tight .c2col .cadj span { grid-column: 1 / -1; }
 html[data-carui].cpane-tight #carPane .cfoot .cbig { font-size: 16px; }
 html.cpane-tight .c2col .copt { font-size: 13px; padding: 0 3px; }
+/* 1.9.3 : 🎨 Thème › Aligner la colonne. Couche transparente sur tout l'écran (elle reçoit les gestes), commandes en bas à DROITE
+   (jamais sous le panneau d'Android Auto ni sous la colonne : celle-ci garde toujours 310 px libres à sa droite). */
+#carAlign { position: fixed; inset: 0; z-index: 730; touch-action: none; cursor: ew-resize; } #carAlign[hidden] { display: none; }
+#carAlign .cal { position: absolute; right: calc(max(var(--stable-r), 0px) + 10px); bottom: calc(var(--stable-b) + 10px); width: 284px; padding: 10px 12px 12px; border-radius: 16px; background: var(--panel); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow); cursor: default; }
+#carAlign b { display: block; font-size: 17px; } #carAlign small { display: block; font-size: 14px; color: var(--muted); margin: 1px 0 8px; }
+#carAlign .cal div { display: grid; grid-template-columns: 50px 50px 1fr 1fr; gap: 6px; } #carAlign button { height: 48px; padding: 0; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font-size: 17px; font-weight: 800; }
+#carAlign button.on { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); } #carAlign button.ok { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: var(--accent-ink); border-color: transparent; }
+html.calign #carRail { box-shadow: 0 0 0 3px var(--accent), 0 0 24px rgba(0,0,0,.5); } html.calign #carChip, html.calign #carRefresh, html.calign #carFavs, html.calign #carTown { display: none; }
+html.cpane-wide .ctop3 { grid-template-columns: repeat(4, minmax(0, 1fr)); } html.cpane-tight .ctop3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .navall { margin: 4px 0 2px; } .navall a { text-decoration: none; text-align: center; }

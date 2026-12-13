@@ -39,7 +39,7 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
 ## Règles non négociables
 
 - **versionCode jamais réutilisé** : le Play Console grille un code dès qu'un AAB est téléversé, même en brouillon.
-  Dernier utilisé : **80 (1.9.2)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
+  Dernier utilisé : **81 (1.9.3)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
   de `version` dans `js/config.js`, et du nom de cache dans `sw.js`. Les trois ensemble, toujours.
 - Chaque livraison fournit : l'**AAB** (Play, signé avec la clé d'upload) et un commit. **Plus d'APK** : depuis la 1.5.9 Denis
   installe uniquement via le Play Store (tests internes). Les `*.apk`/`*.aab` sont ignorés par git ; ils vivent dans `apk/`.
@@ -354,6 +354,12 @@ l'étape est une **carte flottante** à gauche (`#carPane`, 330 px, hauteur selo
   facteur 1,67 ici. `CarWebSurface.zone()` divise par `devicePixelRatio` ; `carStable` / `carInsets` reçoivent donc des pixels CSS.
   Écran de test : 1025×445 CSS, `carStable(77,16,12,487); carInsets(77,16,12,487)`. Journal : « écran voiture L×H css, densité d ».
   Listes du panneau : colonnes `min(100%, 380px)` (elles débordaient à partir de 115 % dans un panneau de 440 px).
+- 1.9.3 (idée de Denis du 13/12) : 🎨 Thème › « ↔️ Aligner la colonne » : chacun pose la colonne où il veut (glisser, toucher l'endroit,
+  ◀ ▶ de 8 px, Auto). L'hôte ne donne pas la position du doigt pendant un glisser → mode à part où TOUT glissement déplace la colonne
+  (`align` dans car.js, couche `#carAlign`, commandes en bas à droite). Enregistré dans `localStorage['fuelmap-carleft']`
+  = { « LxH » css : px } : un réglage par taille d'écran ; `placeRail()` (app.js) l'applique à `--stable-l`, sinon la marge de l'hôte.
+  Toujours ≥ 310 px libres à droite de la colonne. Secours sur le téléphone (onglet Véhicules) si elle est cachée sous le panneau de l'hôte :
+  `#carLeftBox` « ↺ La remettre en place ». Pas dans SHARED ni dans la sauvegarde : propre au téléphone et à l'écran de la voiture.
 État et journalisation : `__fuelmapCar.state()/dump()`. Plein : question « tu viens de faire le plein ? » (fillup.js) à gauche.
 
 ## Téléphone

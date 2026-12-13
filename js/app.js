@@ -848,8 +848,24 @@
   // Gestes relayés par Android Auto (écran de la voiture) et zone visible hors bandeaux de l'hôte
   function carPan(dx, dy) { setFollow(false); map.panBy([dx, dy], { animate: false }); }
   function carZoom(scale, fx, fy) { setFollow(false); map.setZoomAround(L.point(fx, fy), map.getZoom() + Math.log(scale) / Math.LN2, { animate: false }); }
+  // Place de la colonne de la voiture réglée à la main (🎨 Thème › Aligner la colonne) : une valeur par taille d'écran (plein écran,
+  // écran partagé, autre voiture…), gardée sur ce téléphone. Sans réglage : juste après le panneau d'Android Auto.
+  var CARLEFT = 'fuelmap-carleft', hostL = 0, hostR = 0;
+  function carLefts() { try { return JSON.parse(localStorage.getItem(CARLEFT) || '{}') || {}; } catch (e) { return {}; } }
+  function placeRail() {
+    var v = carLefts()[innerWidth + 'x' + innerHeight], l = typeof v === 'number' ? Math.max(0, Math.min(Math.max(0, innerWidth - hostR - 370), v)) : hostL; // toujours ≥ 310 px à droite de la colonne
+    document.documentElement.style.setProperty('--stable-l', l + 'px'); return l;
+  }
+  function carAlign(px) { // px = bord gauche de la colonne ; null = automatique ; sans argument = seulement lire
+    if (px !== undefined) {
+      var o = carLefts(), k = innerWidth + 'x' + innerHeight; if (px === null) delete o[k]; else o[k] = Math.round(px);
+      try { if (Object.keys(o).length) localStorage.setItem(CARLEFT, JSON.stringify(o)); else localStorage.removeItem(CARLEFT); } catch (e) { }
+    }
+    var l = placeRail(); if (px !== undefined) { map.invalidateSize({ animate: false }); document.dispatchEvent(new CustomEvent('fuelmap:insets')); }
+    return { left: l, host: hostL, manual: typeof carLefts()[innerWidth + 'x' + innerHeight] === 'number' };
+  }
   function carStable(t, r, b, l) { // zone JAMAIS couverte par l'hôte : la colonne de gauche s'y cale, sans bouger quand les boutons de l'hôte apparaissent
-    var st = document.documentElement.style; st.setProperty('--stable-t', t + 'px'); st.setProperty('--stable-b', b + 'px'); st.setProperty('--stable-l', l + 'px'); st.setProperty('--stable-r', r + 'px');
+    var st = document.documentElement.style; st.setProperty('--stable-t', t + 'px'); st.setProperty('--stable-b', b + 'px'); hostL = l; hostR = r; placeRail(); st.setProperty('--stable-r', r + 'px');
     // marge du bord gauche de l'écran (coins arrondis, ~26 px) : ni la colonne des cartes de l'hôte en guidage (stable-l ≈ 430), ni la
     // place du lecteur de musique en écran partagé (stable-r ≈ 540 : c'est elle qui mettait la colonne au milieu)
     st.setProperty('--edge-l', Math.max(8, Math.min(40, l, t)) + 'px');
@@ -1928,6 +1944,10 @@
   $('neighbours').checked = !!state.neighbours;
   $('neighbours').addEventListener('change', function () { state.neighbours = this.checked; save(); rebuild(); if (this.checked) map.fire('moveend'); });
   $('radarZones').checked = state.radarZones !== false;
+  // secours : colonne de la voiture réglée à la main puis introuvable (cachée sous le panneau d'Android Auto) → remise en place d'ici
+  function showCarLeft() { $('carLeftBox').hidden = !Object.keys(carLefts()).length; }
+  showCarLeft(); document.addEventListener('visibilitychange', showCarLeft);
+  $('carLeftReset').addEventListener('click', function () { try { localStorage.removeItem(CARLEFT); } catch (e) { } showCarLeft(); toast('🚗 Colonne de la voiture remise en place'); });
   $('radarZones').addEventListener('change', function () { state.radarZones = this.checked; save(); if (window.FuelSafety) FuelSafety.zonesOn(this.checked); });
   $('refreshData').addEventListener('click', function () { fetchData(false).then(function () { toast('Prix actualisés'); }); });
   function refreshPrices() { // bouton 🔄 (carte du téléphone, écran voiture) : l'icône tourne pendant le chargement
@@ -1975,7 +1995,8 @@
     if (window.FuelSafety) FuelSafety.zonesOn(state.radarZones !== false); var rzc = $('radarZones'); if (rzc) rzc.checked = state.radarZones !== false;
     document.dispatchEvent(new CustomEvent('fuelmap:state'));
   }
-  window.addEventListener('storage', function (e) { if (e.key === STORE_KEY) syncShared(e.newValue); });
+  window.addEventListener('storage', function (e) { if (e.key === STORE_KEY) syncShared(e.newValue); if (e.key === CARLEFT) { showCarLeft(); if (hostL || hostR) { placeRail(); map.invalidateSize({ animate: false }); document.dispatchEvent(new CustomEvent('fuelmap:state')); } } });
+  window.addEventListener('resize', function () { if (hostL || hostR) placeRail(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { try { syncShared(localStorage.getItem(STORE_KEY)); } catch (e) { } } });
 
   if (!window.Capacitor && !onAA && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
@@ -2000,5 +2021,5 @@
     setTunnel: function (on) { tunnel.osm = !!on; },
     setThemeAuto: function (on) { state.themeAuto = Object.assign({ day: 'jour', night: 'nuit' }, state.themeAuto || {}, { on: !!on }); save(); applyTheme(); refreshMap(); }
   };
-  window.__fuelmap = { carPan: carPan, carZoom: carZoom, carInsets: carInsets, carStable: carStable, restoreLastRoute: restoreLastRoute, setCarMode: setCarMode, updateHud: updateHud, get fix() { return lastFix; }, set fix(p) { lastFix = mePos = p; lastFixAt = Date.now(); updateHud(); }, setPlan: setPlan, alternativesFor: alternativesFor, tryPlan: tryPlan, state: state, compute: computeRoute, setPlace: setPlace, get route() { return routeCtx; }, get count() { return stations.length; }, get stations() { return stations; }, map: map, openStation: openStation }; // pour les tests
+  window.__fuelmap = { carPan: carPan, carZoom: carZoom, carInsets: carInsets, carStable: carStable, carAlign: carAlign, restoreLastRoute: restoreLastRoute, setCarMode: setCarMode, updateHud: updateHud, get fix() { return lastFix; }, set fix(p) { lastFix = mePos = p; lastFixAt = Date.now(); updateHud(); }, setPlan: setPlan, alternativesFor: alternativesFor, tryPlan: tryPlan, state: state, compute: computeRoute, setPlace: setPlace, get route() { return routeCtx; }, get count() { return stations.length; }, get stations() { return stations; }, map: map, openStation: openStation }; // pour les tests
 })();

@@ -160,18 +160,20 @@ Si la revue refuse la catégorie navigation, repli possible en « points d'inté
 
 ## 5. Version (Tests → Test interne, puis Production)
 
-AAB : `apk/FuelMap-1.9.2.aab` (versionCode 80). **Nom de la version** : `1.9.2`
+AAB : `apk/FuelMap-1.9.3.aab` (versionCode 81). **Nom de la version** : `1.9.3`
 
 **Notes de version** (500 max) :
 
 ```
 <fr-FR>
-• Android Auto : plus de grand vide à gauche sur les écrans haute définition
-• Android Auto : la carte suit ta voiture toute seule
-• Android Auto : le zoom s'adapte à ta vitesse (le quartier en ville, plus large sur autoroute)
-• Android Auto : tous les thèmes visibles d'un coup, quelle que soit la taille des textes
-• Android Auto : la colonne de gauche tient en entier sur tous les écrans
-• Appli Android plus légère
+Android Auto :
+• Place la colonne où tu veux (Thème › Aligner la colonne)
+• Plus de grand vide à gauche sur certains écrans
+• La carte suit ta voiture, le zoom s'adapte à ta vitesse
+• Tous les thèmes visibles d'un coup
+• La colonne tient en entier sur tous les écrans
+
+Et une appli plus légère.
 </fr-FR>
 ```
 

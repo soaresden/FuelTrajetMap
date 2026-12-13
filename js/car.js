@@ -14,7 +14,7 @@
   if (!/[?&]aa=1/.test(location.search)) return;
   var A = null, F = null, pane = document.getElementById('carPane'), timer = null;
   function el(id, tag) { var e = document.createElement(tag || 'div'); e.id = id; e.hidden = true; document.body.appendChild(e); return e; }
-  var plusBox = el('carPlus'), rail = el('carRail', 'nav'), steps = el('carSteps'), chip = el('carChip', 'button'), lockBox = el('carLock'), favBox = el('carFavs'), townBox = el('carTown'), refreshBox = el('carRefresh', 'button');
+  var plusBox = el('carPlus'), rail = el('carRail', 'nav'), steps = el('carSteps'), chip = el('carChip', 'button'), lockBox = el('carLock'), alignBox = el('carAlign'), favBox = el('carFavs'), townBox = el('carTown'), refreshBox = el('carRefresh', 'button');
   refreshBox.setAttribute('aria-label', 'Actualiser les prix'); refreshBox.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3.5v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="8.6" y="8" width="4.6" height="8" rx=".8" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="9.7" y="9.2" width="2.4" height="2" fill="currentColor"/><path d="M13.2 10l1.7 1.4v3.1a.7.7 0 0 0 1.4 0V11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   refreshBox.addEventListener('click', function () { log('voiture : actualisation des prix'); A.refreshPrices().then(schedule); });
   function log(m) { try { window.FM && window.FM.log(m); } catch (e) { } }
@@ -326,7 +326,8 @@
       var rz = A.state.radarZones !== false; fit = true;
       body = '<div class="ctop3"><div class="cfont"><button data-cfs="-1" aria-label="Textes plus petits">A−</button><b>' + Math.round(fontK * 100) + ' %</b><button data-cfs="1" aria-label="Textes plus grands">A+</button></div>' +
         '<div class="cmode2"><button class="copt' + (auto ? '' : ' on') + '" data-tmode="static">Statique</button><button class="copt' + (auto ? ' on' : '') + '" data-tmode="auto">🌗 Auto</button></div>' +
-        '<button class="copt crz' + (rz ? ' on' : '') + '" data-rz="' + (rz ? 0 : 1) + '">🚨 Radars : ' + (rz ? 'oui' : 'non') + '</button></div>' +
+        '<button class="copt crz' + (rz ? ' on' : '') + '" data-rz="' + (rz ? 0 : 1) + '">🚨 Radars : ' + (rz ? 'oui' : 'non') + '</button>' +
+        '<button class="copt" data-align>↔️ Aligner la colonne</button></div>' +
         '<div class="cth2"><div><div class="ctg">☀️ Clairs' + (auto ? ' · le jour' : '') + '</div>' + thm(false) + '</div><div><div class="ctg">🌙 Sombres' + (auto ? ' · la nuit' : '') + '</div>' + thm(true) + '</div></div>' +
         (okP ? '<div class="cnote ctip">✏️ Les couleurs de ✨ Perso clair et 🌟 Perso sombre se choisissent sur le téléphone : bouton 🎨 de la carte, puis ✏️ sur le thème.</div>' : '');
     }
@@ -558,6 +559,7 @@
     }
     if ((t = e.target.closest('[data-ccolor]'))) { A.updateCar({ color: t.getAttribute('data-ccolor'), paint: t.getAttribute('data-cname') }); render(); return; }
     if ((t = e.target.closest('button[data-theme]'))) { A.setTheme(t.getAttribute('data-theme')); render(); return; }
+    if (e.target.closest('[data-align]')) { alignOpen(); return; }
     if ((t = e.target.closest('[data-cfs]'))) {
       var fi = FONTS.indexOf(fontK); if (fi < 0) fi = 0; fi = Math.max(0, Math.min(FONTS.length - 1, fi + +t.getAttribute('data-cfs')));
       fontK = FONTS[fi]; try { localStorage.setItem('fuelmap-carfont', String(fontK)); } catch (err) { } applyFont(); render(); return;
@@ -618,13 +620,46 @@
     var fs = document.querySelector('#fillSheet:not([hidden]) .fs-card'); if (fs) return fs;
     return panelStep() && listEl && listEl.scrollHeight > listEl.clientHeight + 4 ? listEl : null;
   }
-  function scroll(dx, dy) { if (!gesture()) return; var e = scroller(); if (e) e.scrollTop += dy; else panMap(dx, dy); }
-  function fling(vx, vy) { if (!gesture()) return; var e = scroller(); if (e) e.scrollBy({ top: -vy / 4, behavior: 'smooth' }); else panMap(-vx / 8, -vy / 8); }
+  function scroll(dx, dy) { if (!gesture()) return; if (align) { alignMove(-dx); return; } var e = scroller(); if (e) e.scrollTop += dy; else panMap(dx, dy); }
+  function fling(vx, vy) { if (!gesture() || align) return; var e = scroller(); if (e) e.scrollBy({ top: -vy / 4, behavior: 'smooth' }); else panMap(-vx / 8, -vy / 8); }
+  // ---- 🎨 Thème › « Aligner la colonne » (1.9.3, idée de Denis) : chacun pose la colonne où il veut. Android Auto ne dit pas où est le
+  // doigt pendant un glisser : dans ce mode, TOUT glissement déplace donc la colonne. Un toucher la pose à cet endroit ; ◀ ▶ = réglage
+  // fin ; Auto = juste après le panneau d'Android Auto. Enregistré tout de suite, pour cette taille d'écran (__fuelmap.carAlign).
+  var align = null, alignT = null;
+  function alignOpen() {
+    setStep('map', 'map'); align = { x: __fuelmap.carAlign().left, down: null }; log('voiture : réglage de la colonne');
+    alignBox.innerHTML = '<div class="cal"><b>↔️ Glisse la colonne où tu veux</b><small>ou touche l\'endroit voulu</small><div><button data-al="-8" aria-label="Vers la gauche">◀</button><button data-al="8" aria-label="Vers la droite">▶</button><button data-al="auto">Auto</button><button class="ok" data-al="ok">✓ OK</button></div></div>';
+    alignBox.hidden = false; document.documentElement.classList.add('calign'); alignState();
+  }
+  function alignState() { var b = alignBox.querySelector('[data-al="auto"]'); if (b) b.classList.toggle('on', !__fuelmap.carAlign().manual); }
+  function alignClamp(x) { var r = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stable-r')) || 0; return Math.max(0, Math.min(Math.max(0, innerWidth - r - 370), x)); }
+  function alignMove(dx) { // pendant le geste seule la colonne bouge (fluide) ; la carte se recale à la fin
+    if (!align) return; align.x = alignClamp(align.x + dx);
+    rail.style.transform = 'translateX(' + (align.x - rail.offsetLeft) + 'px)'; clearTimeout(alignT); alignT = setTimeout(alignSave, 200);
+  }
+  function alignSave() { clearTimeout(alignT); alignT = null; if (!align) return; rail.style.transform = ''; __fuelmap.carAlign(align.x); alignState(); render(); }
+  function alignClose() {
+    if (!align) return; if (alignT) alignSave(); var c = __fuelmap.carAlign(); align = null; alignBox.hidden = true; document.documentElement.classList.remove('calign'); render();
+    log('voiture : colonne à ' + Math.round(c.left) + ' px (' + (c.manual ? 'à la main' : 'automatique') + ', hôte ' + Math.round(c.host) + ', écran ' + innerWidth + '×' + innerHeight + ')');
+    A.toast(c.manual ? '✓ Place de la colonne enregistrée' : '✓ Colonne placée automatiquement');
+  }
+  alignBox.addEventListener('pointerdown', function (e) { if (align && !e.target.closest('.cal')) align.down = { x: e.clientX, moved: false }; });
+  alignBox.addEventListener('pointermove', function (e) { // écran tactile direct (navigateur) : le doigt est connu
+    if (!align || !align.down) return; var dx = e.clientX - align.down.x; if (!align.down.moved && Math.abs(dx) < 6) return;
+    align.down.moved = true; align.down.x = e.clientX; alignMove(dx);
+  });
+  alignBox.addEventListener('click', function (e) {
+    if (!align) return; var b = e.target.closest('[data-al]'), v = b && b.getAttribute('data-al'), d = align.down; align.down = null;
+    if (v === 'ok') alignClose();
+    else if (v === 'auto') { clearTimeout(alignT); alignT = null; rail.style.transform = ''; align.x = __fuelmap.carAlign(null).left; alignState(); render(); }
+    else if (v) alignMove(+v);
+    else if (!e.target.closest('.cal') && !(d && d.moved)) { align.x = alignClamp(e.clientX - rail.offsetWidth / 2); alignSave(); }
+  });
   // Pincer continu, comme le pincer tactile de Leaflet : la carte suit le doigt image par image (map._move « pinch »),
   // puis se cale au quart de niveau à la fin du geste. Le point sous les doigts reste en place.
   var pz = null, pzRaf = 0, pzEnd = null;
   function zoom(scale, x, y) {
-    if (!(scale > 0) || !gesture()) return;
+    if (align || !(scale > 0) || !gesture()) return;
     var m = A.map;
     if (!pz) {
       var dpr = window.devicePixelRatio || 1, r = m.getContainer().getBoundingClientRect();
@@ -743,11 +778,11 @@
     if (!(window.AndroidAuto && window.AndroidAuto.panel)) return;
     try { var j = JSON.stringify(hostPanel()); if (j !== lastPanel) { lastPanel = j; window.AndroidAuto.panel(j); } } catch (e) { }
   }
-  function openMode(m, st) { setStep(st || startOf(m), m); } // depuis le panneau de l'hôte
+  function openMode(m, st) { alignClose(); setStep(st || startOf(m), m); } // depuis le panneau de l'hôte
   // « Mon trajet » du panneau de l'hôte : le trajet entier et ses arrêts à l'écran (sinon l'étape qui manque : destination, réservoir)
   function tripView() {
     if (!dest || !routeReady || !A.route || !A.route.bounds) { setStep(startOf('route'), 'route'); return; }
-    setStep('map', 'route'); fitTrip(true);
+    alignClose(); setStep('map', 'route'); fitTrip(true);
     log('voiture : vue du trajet entier');
   }
   function fitTrip(now) { // le trajet entier à droite de la colonne, au-dessus du bouton du bas
