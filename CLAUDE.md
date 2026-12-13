@@ -39,7 +39,7 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
 ## Règles non négociables
 
 - **versionCode jamais réutilisé** : le Play Console grille un code dès qu'un AAB est téléversé, même en brouillon.
-  Dernier utilisé : **85 (1.9.7)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
+  Dernier utilisé : **86 (1.9.8)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
   de `version` dans `js/config.js`, et du nom de cache dans `sw.js`. Les trois ensemble, toujours.
 - Chaque livraison fournit : l'**AAB** (Play, signé avec la clé d'upload) et un commit. **Plus d'APK** : depuis la 1.5.9 Denis
   installe uniquement via le Play Store (tests internes). Les `*.apk`/`*.aab` sont ignorés par git ; ils vivent dans `apk/`.
@@ -382,6 +382,11 @@ l'étape est une **carte flottante** à gauche (`#carPane`, 330 px, hauteur selo
   `ZOOMS` élargi : 25 km/h → 13,5 ; 50 → 13 ; 80 → 12,25 ; 110 → 11,5 ; 130 → 11 (à 14,5 on voyait « Aucune station ici » en ville).
   Journal : « voiture : zoom Z à N km/h », « la carte suit de nouveau la voiture (raison) ».
 - 1.9.7 (code 85) : même contenu que la 1.9.6, dont le code 84 était déjà pris dans la Play Console.
+- 1.9.8 (code 86, demande de Denis du 13/12) : case « 🔄 Échanger avec une autre appli par ce dossier » (Véhicules › 💾, éteinte au départ, visible une fois
+  le dossier choisi). L'autre appli écrit `FuelMap-echange.json` dans le dossier et lit notre sauvegarde ; `js/synchro.js` réunit les deux : `state.sync` garde
+  l'heure du dernier changement de chaque véhicule, plein, note, lieu et station favorite, le plus récent gagne, les suppressions suivent. Lecture à l'ouverture,
+  au retour au premier plan et au choix du dossier (page du téléphone seulement). Ne jamais nommer l'autre appli dans ce dépôt ni dans l'appli, et garder l'option
+  VISIBLE et écrite dans la fiche : le Play Store interdit les fonctions cachées. Changer `synchro.js` ou le format = prévenir Denis. Test : `node tests/synchro.test.js`.
 État et journalisation : `__fuelmapCar.state()/dump()`. Plein : question « tu viens de faire le plein ? » (fillup.js) à gauche.
 
 ## Téléphone

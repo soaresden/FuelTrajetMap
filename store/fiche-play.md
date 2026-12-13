@@ -53,7 +53,7 @@ Les stations classées par coût réel du plein (prix du carburant + trajet alle
 12 thèmes clairs et foncés, et la couleur de ta voiture pour le curseur de position.
 
 🔒 TES DONNÉES RESTENT CHEZ TOI
-Pas de compte, pas de publicité, pas de pisteur. Tes véhicules, pleins, notes et lieux restent sur ton téléphone. Tu choisis toi-même un dossier de sauvegarde : rien n'est envoyé chez Google ni chez nous.
+Pas de compte, pas de publicité, pas de pisteur. Tes véhicules, pleins, notes et lieux restent sur ton téléphone. Tu choisis toi-même un dossier de sauvegarde : rien n'est envoyé chez Google ni chez nous. Si tu le veux, une autre appli de ton téléphone peut échanger véhicules, pleins, notes et lieux avec FuelMap par ce dossier (éteint au départ).
 
 ℹ️ SOURCES ET INDÉPENDANCE
 FuelMap est une application indépendante. Elle n'est liée à aucun gouvernement, ministère ou organisme public et ne les représente pas. Les prix viennent des données ouvertes publiées par les stations auprès des administrations :
@@ -160,7 +160,7 @@ Si la revue refuse la catégorie navigation, repli possible en « points d'inté
 
 ## 5. Version (Tests → Test interne, puis Production)
 
-AAB : `apk/FuelMap-1.9.7.aab` (versionCode 85). **Nom de la version** : `1.9.7`
+AAB : `apk/FuelMap-1.9.8.aab` (versionCode 86). **Nom de la version** : `1.9.8`
 
 **Notes de version** (500 max) :
 
@@ -173,7 +173,7 @@ Android Auto :
 • Bouton 🎨 en bas à droite, accessible même en écran partagé
 • Place la colonne où tu veux (🎨 › Aligner la colonne)
 
-Et une appli plus légère.
+Sauvegarde : tu peux échanger véhicules, pleins, notes et lieux avec une autre appli par ton dossier (Véhicules › 💾).
 </fr-FR>
 ```
 

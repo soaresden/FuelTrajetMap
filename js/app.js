@@ -51,7 +51,10 @@
       state.v = STATE_VERSION;
     }
   } catch (e) { /* stockage indisponible : on garde les valeurs par défaut */ }
-  function save() {
+  // Synchronisation avec une autre appli par le dossier de sauvegarde (js/synchro.js) : save() note l'heure de ce qui a changé depuis la dernière photo
+  var SY = window.FuelSynchro, syncBase = SY ? SY.photo(state) : null;
+  function save() { if (SY) { try { SY.marquer(syncBase, state, Date.now()); syncBase = SY.photo(state); } catch (e) { } } persist(); }
+  function persist() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { }
     // APK : l'écran Android Auto (Java) lit le véhicule actif dans les préférences natives
     try { var P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Preferences; if (P) P.set({ key: 'car', value: JSON.stringify(car()) }); } catch (e) { }
@@ -1337,12 +1340,32 @@
     var st = j && j.state ? j.state : j; if (!st || !Array.isArray(st.cars)) { toast('⚠️ Ce fichier n’est pas une sauvegarde FuelMap'); return; }
     var when = j.savedAt ? new Date(j.savedAt).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
     if (ask && state.cars.length && !window.confirm('Remplacer toutes tes données actuelles par la sauvegarde' + (when ? ' du ' + when : '') + ' ? (' + st.cars.length + ' véhicule(s), ' + ((st.fillups || []).length) + ' plein(s), ' + ((st.notes || []).length) + ' note(s))')) return;
+    if (SY && state.cars.length) { var av = state.sync || {}, ap = st.sync || {}; st.sync = {}; [av, ap].forEach(function (o) { Object.keys(o).forEach(function (k) { st.sync[k] = Math.max(st.sync[k] || 0, o[k]); }); }); SY.marquer(SY.photo(state), st, Date.now()); } // ce qui est restauré l'emporte aussi dans l'appli synchronisée
+    st.v = STATE_VERSION; // fichier écrit par une autre appli : sans numéro, pleins et notes seraient ignorés au démarrage
     try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch (e) { toast('⚠️ Restauration impossible'); return; }
     // code FuelMap Plus de l'ancien téléphone (empreinte ; plus.js la vérifie contre sa liste au démarrage)
     var pc = j && typeof j.plusCode === 'string' && /^[0-9a-f]{64}$/.test(j.plusCode) ? j.plusCode : null;
     if (pc) try { if (!localStorage.getItem('fuelmap-beta')) localStorage.setItem('fuelmap-beta', pc); } catch (e) { }
     toast('♻️ Sauvegarde restaurée' + (pc ? ', FuelMap Plus compris' : '')); setTimeout(function () { location.reload(); }, 700);
   }
+  // « Échanger avec une autre appli » (case dans Véhicules › 💾, éteinte au départ) : l'autre appli écrit FuelMap-echange.json dans ce dossier et lit
+  // notre sauvegarde. Deux fichiers, un par appli : jamais deux écritures au même endroit. Format : js/synchro.js. Lu à l'ouverture, au retour au premier plan et quand on choisit le dossier.
+  var otherSeen = false;
+  function readOther() {
+    var P = BK(); if (!state.echange || !SY || !P || !P.readOther || !backupFolder) return Promise.resolve(false);
+    return P.readOther().then(function (x) {
+      if (!x || !x.data) { if (otherSeen) { otherSeen = false; renderBackup(); } return false; }
+      var j = JSON.parse(x.data), o = j && j.state; if (!o || j.app !== 'FuelMap-echange' || !o.sync) return false;
+      if (!otherSeen) { otherSeen = true; renderBackup(); }
+      var m = JSON.parse(JSON.stringify(state)), av = car(), r = SY.fusionner(m, o, 'ici'); if (!r.change && JSON.stringify(m.fillAsk) === JSON.stringify(state.fillAsk)) return false;
+      var ap = m.cars.filter(function (c) { return c.id === m.activeCar; })[0]; if (ap && (ap.id !== av.id || ap.fuel !== av.fuel)) m.fuel = ap.fuel;
+      state.fillAsk = m.fillAsk; syncShared(JSON.stringify(m)); state.activeCar = m.activeCar; applyCarColor(); updateSliders(); persist();
+      var t = [['cars', 'véhicule'], ['fillups', 'plein'], ['notes', 'note'], ['places', 'lieu'], ['favs', 'station favorite']].filter(function (k) { return r.ajouts[k[0]]; }).map(function (k) { var n = r.ajouts[k[0]]; return n + ' ' + (n < 2 ? k[1] : k[1] === 'lieu' ? 'lieux' : k[1] === 'station favorite' ? 'stations favorites' : k[1] + 's'); });
+      if (r.change) toast('🔄 Repris de l’autre appli' + (t.length ? ' : ' + t.join(', ') : '')); document.dispatchEvent(new CustomEvent('fuelmap:fillups')); if (window.__fuelmapFill) __fuelmapFill.renderLog();
+      return true;
+    }).catch(function (e) { try { window.FM && window.FM.log('synchronisation : ' + (e.message || e)); } catch (x) { } return false; });
+  }
+  function syncFolder() { return readOther().then(function () { return backupNow(true); }); } // lire d'abord, écrire ensuite
   function renderObBackup() { // accueil, étape 5 : où FuelMap gardera sa copie (appli Android seulement)
     var box = $('obBk'); if (!box) return; box.hidden = !BK(); if (box.hidden) return;
     $('obBkInfo').textContent = backupFolder ? '✅ « ' + backupFolder + ' » : FuelMap y gardera une copie de tes véhicules, pleins, notes et réglages, remise à jour toute seule.'
@@ -1350,7 +1373,7 @@
     $('obBkPick').textContent = backupFolder ? '📁 Changer de dossier' : '📁 Choisir le dossier';
   }
   function renderBackup() {
-    renderObBackup();
+    renderObBackup(); renderExchange();
     var P = BK(), info = $('backupInfo'), btns = $('backupBtns'); if (!info) return;
     if (!P) { // navigateur : fichier à exporter / importer
       info.textContent = 'Tes données restent dans ce navigateur. Garde une copie : exporte le fichier de sauvegarde, et réimporte-le sur un autre appareil.';
@@ -1362,13 +1385,20 @@
     btns.innerHTML = (backupFolder ? '<button class="secondary" data-bk="now">💾 Sauvegarder maintenant</button><button class="secondary" data-bk="read">♻️ Restaurer depuis ce dossier</button><button class="secondary" data-bk="pick">📁 Changer de dossier</button>'
       : '<button class="primary" data-bk="pick">📁 Choisir le dossier de sauvegarde</button>') + '<button class="secondary" data-bk="file">📄 Restaurer depuis un fichier…</button>';
   }
+  function renderExchange() {
+    var box = $('exchBox'); if (!box) return; box.hidden = !(SY && BK() && backupFolder); $('exchOn').checked = !!state.echange;
+    $('exchInfo').textContent = !state.echange ? 'Pour une appli qui lit et écrit dans ce même dossier : véhicules, pleins, notes, lieux et stations favorites restent identiques des deux côtés.'
+      : otherSeen ? '✅ En place : véhicules, pleins, notes, lieux et stations favorites passent d’une appli à l’autre à chaque ouverture, suppressions comprises.'
+        : '⏳ En attente de l’autre appli : elle doit utiliser ce même dossier (fichier FuelMap-echange.json).';
+  }
+  $('exchOn').addEventListener('change', function () { state.echange = this.checked; if (!this.checked) otherSeen = false; save(); renderExchange(); syncFolder(); });
   function pickFolder(restoreIfFound) {
     var P = BK(); if (!P) return;
     P.pickFolder().then(function (r) {
       backupFolder = r.folder; renderBackup();
       if (restoreIfFound) { if (r.hasBackup) P.read().then(function (x) { restoreFrom(x.data, false); }); else toast('Pas de sauvegarde FuelMap dans ce dossier'); }
       else if (r.hasBackup && !state.cars.length) P.read().then(function (x) { restoreFrom(x.data, false); });
-      else backupNow(false);
+      else readOther().then(function () { backupNow(false); });
     }).catch(function (e) { if (!/Aucun dossier/.test(e.message || '')) toast('⚠️ ' + e.message); });
   }
   $('backupBtns').addEventListener('click', function (e) {
@@ -1390,8 +1420,8 @@
     }).catch(function (e) { if (!/Aucun dossier/.test(e.message || '')) toast('⚠️ ' + e.message); });
   });
   $('obRestore').addEventListener('click', function () { if (BK()) pickFolder(true); else $('backupFile').click(); }); // premier démarrage : « nouveau » (le formulaire) ou restaurer
-  if (BK()) BK().info().then(function (r) { backupFolder = r.folder; renderBackup(); }).catch(renderBackup); else renderBackup();
-  document.addEventListener('visibilitychange', function () { if (document.hidden && backupFolder) backupNow(true); }); // l'appli passe en arrière-plan : copie à jour
+  if (BK()) BK().info().then(function (r) { backupFolder = r.folder; renderBackup(); if (backupFolder && state.cars.length) syncFolder(); }).catch(renderBackup); else renderBackup();
+  document.addEventListener('visibilitychange', function () { if (!backupFolder) return; if (document.hidden) backupNow(true); else if (state.cars.length) syncFolder(); }); // l'appli passe en arrière-plan : copie à jour ; elle revient : on prend ce que l'autre a changé
 
   // ------------------------------------------------------------------ premier lancement : véhicule obligatoire
   var obFuel = null;
@@ -1985,12 +2015,12 @@
   // Téléphone et écran voiture partagent les réglages (même stockage), mais chacun en garde une copie en mémoire : sans ceci, l'un
   // écraserait à sa prochaine sauvegarde ce que l'autre vient de changer (couleur, carburant, véhicule…). On relit donc les réglages
   // partagés dès que l'autre écran les modifie, et en revenant au premier plan. La vue de la carte reste propre à chaque écran.
-  var SHARED = ['cars', 'activeCar', 'fuel', 'theme', 'places', 'favs', 'brand', 'startE', 'neighbours', 'lastRoute', 'fillups', 'fillLog', 'notes', 'noteStyle', 'custom', 'themeAuto', 'radarZones'];
+  var SHARED = ['cars', 'activeCar', 'fuel', 'theme', 'places', 'favs', 'brand', 'startE', 'neighbours', 'lastRoute', 'fillups', 'fillLog', 'notes', 'noteStyle', 'custom', 'themeAuto', 'radarZones', 'sync', 'echange'];
   function syncShared(raw) {
     var n; try { n = JSON.parse(raw || 'null'); } catch (e) { return; } if (!n || typeof n !== 'object') return;
     var changed = SHARED.filter(function (k) { return n[k] !== undefined && JSON.stringify(n[k]) !== JSON.stringify(state[k]); });
     if (!changed.length) return;
-    changed.forEach(function (k) { state[k] = n[k]; });
+    changed.forEach(function (k) { state[k] = n[k]; }); if (SY) syncBase = SY.photo(state); // changé ailleurs : ce n'est pas un changement d'ici
     try { window.FM && window.FM.log('réglages repris de l’autre écran : ' + changed.join(', ')); } catch (e) { }
     applyTheme(); renderFuelChips(); renderCars(); renderPlaceChips(); refreshMap(); renderNotes();
     if (window.FuelSafety) FuelSafety.zonesOn(state.radarZones !== false); var rzc = $('radarZones'); if (rzc) rzc.checked = state.radarZones !== false;

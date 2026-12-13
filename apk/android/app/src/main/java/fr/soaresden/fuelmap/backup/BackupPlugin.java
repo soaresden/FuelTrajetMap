@@ -29,11 +29,12 @@ import fr.soaresden.fuelmap.diag.Diag;
  * Sauvegarde gérée par l'utilisateur, jamais chez Google : il choisit un dossier (par ex. Documents/FuelMap) et l'appli y écrit
  * « FuelMap-sauvegarde.json » (véhicules, favoris, carnet de pleins, notes, réglages). Sert aussi à restaurer, depuis ce dossier
  * ou depuis n'importe quel fichier de sauvegarde (nouveau téléphone, réinstallation).
+ * readOther() lit, dans le même dossier, le fichier de l'appli synchronisée (js/synchro.js fait la fusion) ; { data: null } s'il n'y en a pas.
  *   pickFolder() → { folder }    info() → { folder | null }    write({ data }) → { folder, file }    read() → { data }    openFile() → { data }
  */
 @CapacitorPlugin(name = "Backup")
 public class BackupPlugin extends Plugin {
-    static final String PREFS = "backup", KEY = "tree", FILE = "FuelMap-sauvegarde.json";
+    static final String PREFS = "backup", KEY = "tree", FILE = "FuelMap-sauvegarde.json", OTHER = "FuelMap-echange.json"; // OTHER : écrit par l'appli synchronisée, jamais par nous
 
     private SharedPreferences prefs() { return getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
     private Uri tree() { String s = prefs().getString(KEY, null); return s == null ? null : Uri.parse(s); }
@@ -82,6 +83,13 @@ public class BackupPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void readOther(PluginCall call) {
+        Uri t = tree(), f = t == null ? null : findFile(t, OTHER);
+        if (f == null) { JSObject r = new JSObject(); r.put("data", null); call.resolve(r); return; }
+        readUri(call, f);
+    }
+
+    @PluginMethod
     public void openFile(PluginCall call) {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("*/*");
         startActivityForResult(call, i, "filePicked");
@@ -101,10 +109,11 @@ public class BackupPlugin extends Plugin {
         } catch (Exception e) { call.reject("Lecture impossible : " + e.getMessage()); }
     }
 
-    private Uri findFile(Uri t) {
+    private Uri findFile(Uri t) { return findFile(t, FILE); }
+    private Uri findFile(Uri t, String name) {
         Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(t, DocumentsContract.getTreeDocumentId(t));
         try (Cursor c = getContext().getContentResolver().query(kids, new String[]{ DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME }, null, null, null)) {
-            while (c != null && c.moveToNext()) if (FILE.equals(c.getString(1))) return DocumentsContract.buildDocumentUriUsingTree(t, c.getString(0));
+            while (c != null && c.moveToNext()) if (name.equals(c.getString(1))) return DocumentsContract.buildDocumentUriUsingTree(t, c.getString(0));
         } catch (Exception e) { Diag.w("FuelMapBackup", "lecture du dossier : " + e); }
         return null;
     }

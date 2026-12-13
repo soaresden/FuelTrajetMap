@@ -172,6 +172,10 @@
         <h2 class="mt">💾 Sauvegarde</h2>
         <p class="hint" id="backupInfo"></p>
         <div class="bk-btns" id="backupBtns"></div>
+        <div id="exchBox" hidden>
+          <div class="field check"><label style="margin-top:4px"><input id="exchOn" type="checkbox"> 🔄 Échanger avec une autre appli par ce dossier</label></div>
+          <p class="hint" id="exchInfo"></p>
+        </div>
         <input id="backupFile" type="file" accept=".json,application/json" hidden>
         <h2 class="mt">🗄️ Données</h2>
         <p class="hint" id="dataInfo"></p>
@@ -243,6 +247,7 @@
   <script src="js/sources.js"></script>
   <script src="js/plus.js"></script>
   <script src="js/safety.js"></script>
+  <script src="js/synchro.js"></script>
   <script src="js/app.js"></script>
   <script src="js/car.js"></script>
   <script src="js/fillup.js"></script>

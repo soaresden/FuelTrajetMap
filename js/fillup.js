@@ -113,7 +113,7 @@
     var list = st().fillups.slice().sort(function (a, b) { return b.ts - a.ts; }), on = A.state.fillLog !== false;
     var sw = '<div class="field check" style="margin:0 0 10px"><label><input type="checkbox" id="fillLogOn"' + (on ? ' checked' : '') + '> Me demander « tu viens de faire le plein ? » au démarrage près d\'une station</label></div>';
     if (!list.length) { el.innerHTML = sw + '<p class="hint">Aucun plein noté. ' + (on ? 'Au démarrage de la voiture près d\'une station, FuelMap te demande combien tu as payé ; tu' : 'Tu') + ' peux aussi noter un plein depuis la fiche d\'une station (📒).</p>'; return; }
-    var L = 0, E = 0, n = 0, kmTot = 0, lTot = 0, eTot = 0; list.forEach(function (x) { if (x.liters) { L += x.liters; n++; } E += x.paid; });
+    var L = 0, E = 0, n = 0, kmTot = 0, lTot = 0, eTot = 0; list.forEach(function (x) { if (x.liters) { L += x.liters; n++; } E += x.paid || 0; });
     // km parcourus et conso : entre deux relevés de compteur du même véhicule (les litres du plein le plus récent couvrent la distance précédente, pleins complets supposés)
     var byCar = {}; list.slice().reverse().forEach(function (x) { var k = x.car || '-'; if (x.km) { var p = byCar[k]; if (p && x.km > p.km && x.liters) { x._km = x.km - p.km; x._cons = x.liters / x._km * 100; kmTot += x._km; lTot += x.liters; eTot += x.paid; } byCar[k] = x; } });
     var P = window.__fuelmapPlus, pst = P ? P.status() : 'off', ana = !P || P.has('stats'); // analyse (km, conso réelle, €/100 km) = FuelMap Plus
@@ -124,7 +124,7 @@
       var d = new Date(x.ts), when = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
       var prev = list[i + 1], gap = prev ? Math.round((x.ts - prev.ts) / 86400000) : null;
       return '<div class="fl-row"><div class="fl-l"><b>' + esc(x.name) + '</b><small>' + esc(when) + (x.carName ? ' · ' + esc(x.carName) : '') + (x.km ? ' · ' + A.num(x.km) + ' km' : '') + (x._km && ana ? ' · <b>' + A.num(x._km) + ' km</b> en ' + gap + ' j · <b>' + A.num(x._cons, 1) + ' L/100</b>' : gap != null ? ' · ' + gap + ' j après le précédent' : '') + '</small></div>' +
-        '<div class="fl-r"><b>' + A.num(x.paid) + ' €</b><small>' + (x.liters ? A.num(x.liters, 1) + ' L · ' : '') + fuelName(x.fi != null ? x.fi : A.FUEL_INDEX[x.fuel]) + ' ' + A.price3(x.price) + '</small></div><button class="fl-del" data-fill-del="' + x.ts + '" title="Supprimer">🗑️</button></div>';
+        '<div class="fl-r"><b>' + (x.paid ? A.num(x.paid) + ' €' : 'À compléter') + '</b><small>' + (x.liters ? A.num(x.liters, 1) + ' L · ' : '') + fuelName(x.fi != null ? x.fi : A.FUEL_INDEX[x.fuel]) + ' ' + A.price3(x.price) + '</small></div><button class="fl-del" data-fill-del="' + x.ts + '" title="Supprimer">🗑️</button></div>';
     }).join('');
     el.innerHTML = h;
   }
