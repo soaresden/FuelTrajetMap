@@ -39,7 +39,7 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
 ## Règles non négociables
 
 - **versionCode jamais réutilisé** : le Play Console grille un code dès qu'un AAB est téléversé, même en brouillon.
-  Dernier utilisé : **81 (1.9.3)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
+  Dernier utilisé : **83 (1.9.5)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
   de `version` dans `js/config.js`, et du nom de cache dans `sw.js`. Les trois ensemble, toujours.
 - Chaque livraison fournit : l'**AAB** (Play, signé avec la clé d'upload) et un commit. **Plus d'APK** : depuis la 1.5.9 Denis
   installe uniquement via le Play Store (tests internes). Les `*.apk`/`*.aab` sont ignorés par git ; ils vivent dans `apk/`.
@@ -358,8 +358,16 @@ l'étape est une **carte flottante** à gauche (`#carPane`, 330 px, hauteur selo
   ◀ ▶ de 8 px, Auto). L'hôte ne donne pas la position du doigt pendant un glisser → mode à part où TOUT glissement déplace la colonne
   (`align` dans car.js, couche `#carAlign`, commandes en bas à droite). Enregistré dans `localStorage['fuelmap-carleft']`
   = { « LxH » css : px } : un réglage par taille d'écran ; `placeRail()` (app.js) l'applique à `--stable-l`, sinon la marge de l'hôte.
-  Toujours ≥ 310 px libres à droite de la colonne. Secours sur le téléphone (onglet Véhicules) si elle est cachée sous le panneau de l'hôte :
+  Toujours ≥ 250 px libres à droite de la colonne (310 en 1.9.3). Secours sur le téléphone (onglet Véhicules) si elle est cachée sous le panneau de l'hôte :
   `#carLeftBox` « ↺ La remettre en place ». Pas dans SHARED ni dans la sauvegarde : propre au téléphone et à l'écran de la voiture.
+- 1.9.4 (photo du 13/12, boîtier Android Auto du frère de Denis, écran partagé avec Waze) : la colonne (≈ 267 px) est SOUS le panneau de
+  l'hôte (≈ 380 px), seuls ＋ / − dépassent → 🎨 inaccessible, donc impossible d'aligner. Demande de Denis : bouton 🎨 (`#carSet`) en bas à
+  DROITE à côté des prix, visible dès que la carte est au repos (il reste aussi dans la colonne). Bouton des prix : il rétrécit
+  (`t4` = sans le mot « stations », puis `html.cnarrow` = sans 🔄). Marge de gauche = la plus grande des zones stable / visible.
+  CAUSE NON CONNUE : la marge annoncée par l'hôte est plus petite que son panneau → demander le journal (« zone stable », « zone visible »,
+  « écran voiture L×H css, densité d », `onSurfaceAvailable … dpi`). Simulation : 760×720, `carStable(26,12,12,267); carInsets(26,12,12,267)`
+  + un cadre de 380 px par-dessus.
+- 1.9.5 (code 83) : même contenu que la 1.9.4, dont le code 82 était déjà pris dans la Play Console.
 État et journalisation : `__fuelmapCar.state()/dump()`. Plein : question « tu viens de faire le plein ? » (fillup.js) à gauche.
 
 ## Téléphone

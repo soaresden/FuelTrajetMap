@@ -687,7 +687,7 @@ html.cpane-wide .c2col .cseg { margin-top: 0; }
 @media (max-height: 430px) { #carRail { gap: 3px; } #carRail .cbrand b { display: none; } #carRail .cbrand img { width: 22px; height: 22px; } }
 #carRail .cgrp { position: relative; margin-top: 7px; } #carRail .cgrp::before { content: ''; position: absolute; top: -6px; left: 8px; right: 8px; border-top: 1px solid var(--line); }
 /* destination : maison / travail côte à côte en tête */
-.chw { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; } .chw .crow.off { opacity: .5; } .csub.ckeep { margin-top: 8px; height: auto; min-height: 44px; padding: 6px 12px; line-height: 1.25; } /* « Garder ce lieu » : dans le corps de la carte, sur deux lignes si besoin */
+.chw { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 6px; } .chw .crow.off { opacity: .5; } .csub.ckeep { margin-top: 8px; height: auto; min-height: 44px; padding: 6px 12px; line-height: 1.25; } /* « Garder ce lieu » : dans le corps de la carte, sur deux lignes si besoin */
 /* notes dans la voiture */
 .cnoteit { padding: 6px 8px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); margin-bottom: 5px; }
 .cnoteit .nw { font-size: 12px; color: var(--muted); } .cnoteit .nt { font-size: 15px; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -820,10 +820,15 @@ html.cpane-tight .c2col .copt { font-size: 13px; padding: 0 3px; }
 /* 1.9.3 : 🎨 Thème › Aligner la colonne. Couche transparente sur tout l'écran (elle reçoit les gestes), commandes en bas à DROITE
    (jamais sous le panneau d'Android Auto ni sous la colonne : celle-ci garde toujours 310 px libres à sa droite). */
 #carAlign { position: fixed; inset: 0; z-index: 730; touch-action: none; cursor: ew-resize; } #carAlign[hidden] { display: none; }
-#carAlign .cal { position: absolute; right: calc(max(var(--stable-r), 0px) + 10px); bottom: calc(var(--stable-b) + 10px); width: 284px; padding: 10px 12px 12px; border-radius: 16px; background: var(--panel); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow); cursor: default; }
+#carAlign .cal { position: absolute; right: calc(max(var(--stable-r), 0px) + 10px); bottom: calc(var(--stable-b) + 10px); width: 284px; max-width: calc(100vw - var(--stable-r) - var(--cleft) - 12px); min-width: 232px; padding: 10px 12px 12px; border-radius: 16px; background: var(--panel); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow); cursor: default; }
 #carAlign b { display: block; font-size: 17px; } #carAlign small { display: block; font-size: 14px; color: var(--muted); margin: 1px 0 8px; }
-#carAlign .cal div { display: grid; grid-template-columns: 50px 50px 1fr 1fr; gap: 6px; } #carAlign button { height: 48px; padding: 0; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font-size: 17px; font-weight: 800; }
+#carAlign .cal div { display: grid; grid-template-columns: minmax(40px, 50px) minmax(40px, 50px) 1fr 1fr; gap: 6px; } #carAlign button { height: 48px; padding: 0; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font-size: 17px; font-weight: 800; }
 #carAlign button.on { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); } #carAlign button.ok { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: var(--accent-ink); border-color: transparent; }
-html.calign #carRail { box-shadow: 0 0 0 3px var(--accent), 0 0 24px rgba(0,0,0,.5); } html.calign #carChip, html.calign #carRefresh, html.calign #carFavs, html.calign #carTown { display: none; }
+html.calign #carRail { box-shadow: 0 0 0 3px var(--accent), 0 0 24px rgba(0,0,0,.5); } html.calign #carChip, html.calign #carSet, html.calign #carRefresh, html.calign #carFavs, html.calign #carTown { display: none; }
 html.cpane-wide .ctop3 { grid-template-columns: repeat(4, minmax(0, 1fr)); } html.cpane-tight .ctop3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* 1.9.4 : 🎨 en bas à droite, à côté des prix (la colonne peut être cachée par le panneau d'Android Auto en écran partagé) */
+#carSet { position: fixed; z-index: 712; right: calc(max(var(--stable-r), 0px) + 10px); bottom: calc(var(--stable-b) + 10px); width: 52px; height: 52px; padding: 0; border-radius: 50%; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 25px; line-height: 1; } #carSet[hidden] { display: none; } #carSet:active { filter: brightness(1.25); }
+html[data-carui] #carChip, html[data-carui].cfavs #carChip, html[data-carui].cfavs.cfavs-up #carChip { min-width: 0; max-width: calc(100vw - var(--cleft) - 60px - 70px - max(var(--stable-r), 0px)); } #carChip.ctrip { overflow: hidden; text-overflow: ellipsis; }
+#carChip.t4 .cxd { display: none; } #carChip.t3 { padding: 0 12px; }
+html.cnarrow #carRefresh { display: none; } html[data-carui].cnarrow #carChip { left: var(--cleft); max-width: calc(100vw - var(--cleft) - 70px - max(var(--stable-r), 0px)); }
 .navall { margin: 4px 0 2px; } .navall a { text-decoration: none; text-align: center; }

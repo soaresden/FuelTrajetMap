@@ -850,10 +850,10 @@
   function carZoom(scale, fx, fy) { setFollow(false); map.setZoomAround(L.point(fx, fy), map.getZoom() + Math.log(scale) / Math.LN2, { animate: false }); }
   // Place de la colonne de la voiture réglée à la main (🎨 Thème › Aligner la colonne) : une valeur par taille d'écran (plein écran,
   // écran partagé, autre voiture…), gardée sur ce téléphone. Sans réglage : juste après le panneau d'Android Auto.
-  var CARLEFT = 'fuelmap-carleft', hostL = 0, hostR = 0;
+  var CARLEFT = 'fuelmap-carleft', hostL = 0, hostR = 0, stL = 0, visL = 0; // marge de gauche : la plus grande des deux zones annoncées par l'hôte
   function carLefts() { try { return JSON.parse(localStorage.getItem(CARLEFT) || '{}') || {}; } catch (e) { return {}; } }
   function placeRail() {
-    var v = carLefts()[innerWidth + 'x' + innerHeight], l = typeof v === 'number' ? Math.max(0, Math.min(Math.max(0, innerWidth - hostR - 370), v)) : hostL; // toujours ≥ 310 px à droite de la colonne
+    var v = carLefts()[innerWidth + 'x' + innerHeight], l = typeof v === 'number' ? Math.max(0, Math.min(Math.max(0, innerWidth - hostR - 310), v)) : hostL; // toujours ≥ 250 px à droite de la colonne
     document.documentElement.style.setProperty('--stable-l', l + 'px'); return l;
   }
   function carAlign(px) { // px = bord gauche de la colonne ; null = automatique ; sans argument = seulement lire
@@ -865,14 +865,14 @@
     return { left: l, host: hostL, manual: typeof carLefts()[innerWidth + 'x' + innerHeight] === 'number' };
   }
   function carStable(t, r, b, l) { // zone JAMAIS couverte par l'hôte : la colonne de gauche s'y cale, sans bouger quand les boutons de l'hôte apparaissent
-    var st = document.documentElement.style; st.setProperty('--stable-t', t + 'px'); st.setProperty('--stable-b', b + 'px'); hostL = l; hostR = r; placeRail(); st.setProperty('--stable-r', r + 'px');
+    var st = document.documentElement.style; st.setProperty('--stable-t', t + 'px'); st.setProperty('--stable-b', b + 'px'); stL = l; hostL = Math.max(stL, visL); hostR = r; placeRail(); st.setProperty('--stable-r', r + 'px');
     // marge du bord gauche de l'écran (coins arrondis, ~26 px) : ni la colonne des cartes de l'hôte en guidage (stable-l ≈ 430), ni la
     // place du lecteur de musique en écran partagé (stable-r ≈ 540 : c'est elle qui mettait la colonne au milieu)
     st.setProperty('--edge-l', Math.max(8, Math.min(40, l, t)) + 'px');
     document.dispatchEvent(new CustomEvent('fuelmap:insets'));
   }
   function carInsets(t, r, b, l) { // zone de la page non couverte par l'hôte Android Auto (sa carte d'infos, ses boutons)
-    safe = { t: t, r: r, b: b, l: l }; var st = document.documentElement.style;
+    safe = { t: t, r: r, b: b, l: l }; var st = document.documentElement.style; visL = l; if (stL && hostL !== Math.max(stL, visL)) { hostL = Math.max(stL, visL); placeRail(); }
     st.setProperty('--safe-t', t + 'px'); st.setProperty('--safe-b', b + 'px'); st.setProperty('--safe-l', l + 'px'); st.setProperty('--safe-r', r + 'px');
     document.dispatchEvent(new CustomEvent('fuelmap:insets')); applyLayout(); map.invalidateSize(); if (routeCtx && routeCtx.bounds && !carUi()) setTimeout(fitRoute, 100); // voiture : l'hôte cache / montre ses boutons toutes les 5 s, la carte ne doit pas sauter
   }

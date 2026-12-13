@@ -160,14 +160,15 @@ Si la revue refuse la catégorie navigation, repli possible en « points d'inté
 
 ## 5. Version (Tests → Test interne, puis Production)
 
-AAB : `apk/FuelMap-1.9.3.aab` (versionCode 81). **Nom de la version** : `1.9.3`
+AAB : `apk/FuelMap-1.9.5.aab` (versionCode 83). **Nom de la version** : `1.9.5`
 
 **Notes de version** (500 max) :
 
 ```
 <fr-FR>
 Android Auto :
-• Place la colonne où tu veux (Thème › Aligner la colonne)
+• Nouveau bouton 🎨 en bas à droite, accessible même en écran partagé
+• Place la colonne où tu veux (🎨 › Aligner la colonne)
 • Plus de grand vide à gauche sur certains écrans
 • La carte suit ta voiture, le zoom s'adapte à ta vitesse
 • Tous les thèmes visibles d'un coup

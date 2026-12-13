@@ -14,7 +14,9 @@
   if (!/[?&]aa=1/.test(location.search)) return;
   var A = null, F = null, pane = document.getElementById('carPane'), timer = null;
   function el(id, tag) { var e = document.createElement(tag || 'div'); e.id = id; e.hidden = true; document.body.appendChild(e); return e; }
-  var plusBox = el('carPlus'), rail = el('carRail', 'nav'), steps = el('carSteps'), chip = el('carChip', 'button'), lockBox = el('carLock'), alignBox = el('carAlign'), favBox = el('carFavs'), townBox = el('carTown'), refreshBox = el('carRefresh', 'button');
+  var plusBox = el('carPlus'), rail = el('carRail', 'nav'), steps = el('carSteps'), chip = el('carChip', 'button'), lockBox = el('carLock'), alignBox = el('carAlign'), favBox = el('carFavs'), townBox = el('carTown'), refreshBox = el('carRefresh', 'button'), setBox = el('carSet', 'button');
+  // 🎨 toujours accessible : coin en bas à DROITE, le seul que le panneau d'Android Auto ne recouvre jamais (1.9.4, écran du frère de Denis)
+  setBox.setAttribute('aria-label', 'Thème et place de la colonne'); setBox.textContent = '🎨'; setBox.addEventListener('click', function () { openMode('theme'); });
   refreshBox.setAttribute('aria-label', 'Actualiser les prix'); refreshBox.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3.5v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="8.6" y="8" width="4.6" height="8" rx=".8" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="9.7" y="9.2" width="2.4" height="2" fill="currentColor"/><path d="M13.2 10l1.7 1.4v3.1a.7.7 0 0 0 1.4 0V11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   refreshBox.addEventListener('click', function () { log('voiture : actualisation des prix'); A.refreshPrices().then(schedule); });
   function log(m) { try { window.FM && window.FM.log(m); } catch (e) { } }
@@ -160,7 +162,8 @@
   }
   function renderChip() {
     var tripMap = mode === 'route' && step === 'map';
-    chip.hidden = !(step === 'map' && (mode === 'map' || tripMap)); refreshBox.hidden = !(mode === 'map' && step === 'map'); if (chip.hidden) return;
+    chip.hidden = !(step === 'map' && (mode === 'map' || tripMap)); refreshBox.hidden = !(mode === 'map' && step === 'map'); setBox.hidden = chip.hidden; if (chip.hidden) return;
+    chip.classList.remove('t1', 't2', 't3', 't4'); document.documentElement.classList.remove('cnarrow');
     chip.classList.toggle('ctrip', tripMap);
     if (tripMap) { var rq = routeReady ? routeRows() : null; chip.innerHTML = '🧭 ' + (dest ? A.esc(short(dest.label)) : 'Trajet') + (rq ? ' · ' + (rq.total ? rq.total + ' arrêt' + (rq.total > 1 ? 's' : '') : 'sans arrêt') : '') + ' <span class="ar">›</span>'; return; }
     if (!A.stations.length) { chip.innerHTML = '⏳ Chargement des prix…'; return; }
@@ -168,10 +171,10 @@
     var min = vs.reduce(function (a, b) { return b.p < a.p ? b : a; });
     var max = vs.reduce(function (a, b) { return b.p > a.p ? b : a; }), mean = vs.reduce(function (a, b) { return a + b.p; }, 0) / vs.length, fr = A.franceAvg();
     var old = A.staleDays();
-    chip.innerHTML = (old >= 2 ? '<b class="mx">⚠️ ' + old + ' j</b> · ' : '') + (vs.length >= 40 ? '40+' : vs.length) + ' station' + (vs.length > 1 ? 's' : '') + ' · ▼ <b>' + A.price3(min.p) + ' €</b><span class="cxa"> · moy. ' + A.price3(mean) + ' €</span><span class="cxb"> · ▲ <b class="mx">' + A.price3(max.p) + ' €</b></span>' + (fr ? '<span class="cxc"> · <small>🇫🇷 ' + A.price3(fr) + ' €</small></span>' : '') + ' <span class="ar">›</span>';
+    chip.innerHTML = (old >= 2 ? '<b class="mx">⚠️ ' + old + ' j</b> · ' : '') + (vs.length >= 40 ? '40+' : vs.length) + '<span class="cxd"> station' + (vs.length > 1 ? 's' : '') + '</span> · ▼ <b>' + A.price3(min.p) + ' €</b><span class="cxa"> · moy. ' + A.price3(mean) + ' €</span><span class="cxb"> · ▲ <b class="mx">' + A.price3(max.p) + ' €</b></span>' + (fr ? '<span class="cxc"> · <small>🇫🇷 ' + A.price3(fr) + ' €</small></span>' : '') + ' <span class="ar">›</span>';
     // pas la place (écran étroit, favorites à droite) : on retire 🇫🇷, puis la moyenne, puis le max — jamais le nombre ni le moins cher
-    chip.classList.remove('t1', 't2', 't3');
-    ['t1', 't2', 't3'].some(function (t) { if (chip.scrollWidth <= chip.clientWidth + 1) return true; chip.classList.add(t); return false; });
+    // en tout dernier : le mot « stations », puis le bouton 🔄 (les prix s'actualisent aussi depuis la fiche d'une station)
+    ['t1', 't2', 't3', 't4', 'x'].some(function (t) { if (chip.scrollWidth <= chip.clientWidth + 1) return true; if (t === 'x') document.documentElement.classList.add('cnarrow'); else chip.classList.add(t); return false; });
   }
   // ---- stations favorites (⭐ sur le téléphone) : en bas à droite quand la carte est au repos, prix et heure de mise à jour
   function renderFavs() {
@@ -632,7 +635,7 @@
     alignBox.hidden = false; document.documentElement.classList.add('calign'); alignState();
   }
   function alignState() { var b = alignBox.querySelector('[data-al="auto"]'); if (b) b.classList.toggle('on', !__fuelmap.carAlign().manual); }
-  function alignClamp(x) { var r = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stable-r')) || 0; return Math.max(0, Math.min(Math.max(0, innerWidth - r - 370), x)); }
+  function alignClamp(x) { var r = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stable-r')) || 0; return Math.max(0, Math.min(Math.max(0, innerWidth - r - 310), x)); }
   function alignMove(dx) { // pendant le geste seule la colonne bouge (fluide) ; la carte se recale à la fin
     if (!align) return; align.x = alignClamp(align.x + dx);
     rail.style.transform = 'translateX(' + (align.x - rail.offsetLeft) + 'px)'; clearTimeout(alignT); alignT = setTimeout(alignSave, 200);
