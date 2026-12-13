@@ -21,16 +21,14 @@ import androidx.car.app.model.CarIcon;
 /**
  * Catégorie POI (FuelMap = répertoire de stations, pas une appli de navigation) : MapWithContentTemplate = notre carte (même surface)
  * + le panneau obligatoire de l'hôte, à gauche. Ce panneau sert de raccourcis (Naviguer, Mon trajet, Stations, Pénurie) ; ses lignes
- * sont FIXES : l'hôte compte chaque changement de titre / nombre de lignes (5 au plus, puis il ferme l'appli). Seuls les sous-titres
- * changent (la page les envoie : AndroidAuto.panel). Le guidage, c'est l'appli GPS de la voiture (la dernière lancée : Google Maps,
+ * sont FIXES : l'hôte compte chaque changement de titre / nombre de lignes (5 au plus, puis il ferme l'appli). Depuis la 1.9.6 : un ou
+ * deux mots par ligne et aucun sous-titre, pour que les quatre tiennent dans la hauteur sans défiler (demande de Denis). Le guidage, c'est l'appli GPS de la voiture (la dernière lancée : Google Maps,
  * Waze…) qui le fait : AndroidAuto.navPlan → ACTION_NAVIGATE sans appli précise. Depuis la 1.8.9, plus aucun guidage FuelMap.
  */
 public class MapScreen extends Screen {
     final CarWebSurface surface;
     private double targetLat, targetLon; private String targetLabel;
     double navLat, navLon; long navAt; // dernière demande « Y aller » (pour reconnaître un renvoi de l'hôte vers nous-mêmes)
-    private String pGo = "Choisis une station, ou prépare un trajet", pTrip = "Destination › réservoir › arrêts", pNear = "Stations de la carte, de la moins chère à la plus chère";
-    private boolean panelPending;
     private final CarIcon myLocation;
 
     public MapScreen(@NonNull CarContext ctx) {
@@ -48,7 +46,6 @@ public class MapScreen extends Screen {
             @Override public void onOpenMaps(double lat, double lon, String label) { openMaps(lat, lon, label); }
             @Override public void onAskAgenda() { askAgenda(); }
             @Override public void onNote() { openNote(); }
-            @Override public void onPanel(String json) { setPanel(json); }
             @Override public void onNavPlan(String json) { sendPlan(json, null); }
             @Override public void onBuyPlus() { PlusNotify.show(getCarContext()); CarToast.makeText(getCarContext(), "Regarde ton téléphone : touche la notification FuelMap Plus", CarToast.LENGTH_LONG).show(); }
         });
@@ -57,12 +54,13 @@ public class MapScreen extends Screen {
     @NonNull
     @Override
     public Template onGetTemplate() {
-        // Lignes et titres TOUJOURS identiques (sinon l'hôte compte un nouvel écran) ; seuls les sous-titres bougent.
+        // Lignes TOUJOURS identiques (sinon l'hôte compte un nouvel écran), et COURTES : un titre sur deux lignes ou un sous-titre
+        // doublent la hauteur d'une ligne, et il fallait faire défiler le panneau pour atteindre Pénurie.
         ItemList.Builder rows = new ItemList.Builder()
-            .addItem(row("🧭 Naviguer avec la dernière appli GPS lancée", pGo, () -> page("hostGo()"))) // la page envoie à l'appli GPS de la voiture
-            .addItem(row("🗺️ Mon trajet", pTrip, () -> page("tripView()")))
-            .addItem(row("⛽ Stations autour", pNear, () -> page("openMode('map','list')")))
-            .addItem(row("🚨 Pénurie", "Les stations les plus sûres autour de moi", () -> page("openMode('shortage')")));
+            .addItem(row("🧭 Naviguer", () -> page("hostGo()"))) // la page envoie à l'appli GPS de la voiture
+            .addItem(row("🗺️ Mon trajet", () -> page("tripView()")))
+            .addItem(row("⛽ Stations", () -> page("openMode('map','list')")))
+            .addItem(row("🚨 Pénurie", () -> page("openMode('shortage')")));
         ListTemplate list = new ListTemplate.Builder().setTitle("FuelMap").setSingleList(rows.build()).build();
         return new MapWithContentTemplate.Builder()
             .setContentTemplate(list)
@@ -75,26 +73,13 @@ public class MapScreen extends Screen {
                 .build())
             .build();
     }
-    private Row row(String title, String text, Runnable click) {
-        return new Row.Builder().setTitle(title).addText(text).setOnClickListener(click::run).build();
+    private Row row(String title, Runnable click) {
+        return new Row.Builder().setTitle(title).setOnClickListener(click::run).build();
     }
     private void page(String call) { surface.run("window.__fuelmapCar&&window.__fuelmapCar." + call); }
     /** La page renvoie une chaîne JSON… dans du JSON (résultat d'evaluateJavascript). */
     private static String unquote(String v) {
         try { Object o = v == null ? null : new org.json.JSONTokener(v).nextValue(); return o instanceof String ? (String) o : null; } catch (Exception e) { return null; }
-    }
-
-    /** Sous-titres du panneau envoyés par la page : on ne redessine que s'ils ont changé. */
-    void setPanel(String json) {
-        try {
-            org.json.JSONObject o = new org.json.JSONObject(json);
-            String g = o.optString("go", pGo), t = o.optString("trip", pTrip), n = o.optString("near", pNear);
-            if (g.equals(pGo) && t.equals(pTrip) && n.equals(pNear)) return;
-            pGo = g; pTrip = t; pNear = n;
-            if (panelPending) return; // au plus un redessin toutes les 1,5 s (la carte bouge → le nombre de stations change)
-            panelPending = true;
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> { panelPending = false; invalidate(); }, 1500);
-        } catch (Exception e) { Diag.w("FuelMapCar", "panneau refusé : " + e); }
     }
 
     /**

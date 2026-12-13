@@ -14,7 +14,7 @@
   if (!/[?&]aa=1/.test(location.search)) return;
   var A = null, F = null, pane = document.getElementById('carPane'), timer = null;
   function el(id, tag) { var e = document.createElement(tag || 'div'); e.id = id; e.hidden = true; document.body.appendChild(e); return e; }
-  var plusBox = el('carPlus'), rail = el('carRail', 'nav'), steps = el('carSteps'), chip = el('carChip', 'button'), lockBox = el('carLock'), alignBox = el('carAlign'), favBox = el('carFavs'), townBox = el('carTown'), refreshBox = el('carRefresh', 'button'), setBox = el('carSet', 'button');
+  var plusBox = el('carPlus'), rail = el('carRail', 'nav'), steps = el('carSteps'), chip = el('carChip', 'button'), lockBox = el('carLock'), alignBox = el('carAlign'), favBox = el('carFavs'), townBox = el('carTown'), refreshBox = el('carRefresh', 'button'), setBox = el('carSet', 'button'), northBox = el('carNorth', 'button');
   // 🎨 toujours accessible : coin en bas à DROITE, le seul que le panneau d'Android Auto ne recouvre jamais (1.9.4, écran du frère de Denis)
   setBox.setAttribute('aria-label', 'Thème et place de la colonne'); setBox.textContent = '🎨'; setBox.addEventListener('click', function () { openMode('theme'); });
   refreshBox.setAttribute('aria-label', 'Actualiser les prix'); refreshBox.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3.5v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="8.6" y="8" width="4.6" height="8" rx=".8" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="9.7" y="9.2" width="2.4" height="2" fill="currentColor"/><path d="M13.2 10l1.7 1.4v3.1a.7.7 0 0 0 1.4 0V11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -55,8 +55,9 @@
 
   // ---- stations de la zone affichée : ouvertes, sans rupture, colorées du vert (moins cher) au rouge (plus cher)
   function viewStations() {
-    var c = A.car(), fis = A.fuelsFor(c.fuel), o = origin(), b = A.map.getBounds();
+    var c = A.car(), fis = A.fuelsFor(c.fuel), o = origin(), b = A.map.getBounds(), seen = window.__carSeen();
     var list = A.stationsInBounds(b.getSouth(), b.getWest(), b.getNorth(), b.getEast()).map(function (s) {
+      if (seen && !seen(s)) return null;
       var k = A.pick(s, fis); if (k < 0) return null;
       var op = A.opening(s); if (op && !op.open) return null;
       return { s: s, k: k, p: s.p[k], d: A.haversine(o.lat, o.lon, s.lat, s.lon), conf: A.confidence(s, k), op: op };
@@ -162,7 +163,7 @@
   }
   function renderChip() {
     var tripMap = mode === 'route' && step === 'map';
-    chip.hidden = !(step === 'map' && (mode === 'map' || tripMap)); refreshBox.hidden = !(mode === 'map' && step === 'map'); setBox.hidden = chip.hidden; if (chip.hidden) return;
+    chip.hidden = !(step === 'map' && (mode === 'map' || tripMap)); refreshBox.hidden = !(mode === 'map' && step === 'map'); setBox.hidden = northBox.hidden = chip.hidden; drawNorth(); if (chip.hidden) return;
     chip.classList.remove('t1', 't2', 't3', 't4'); document.documentElement.classList.remove('cnarrow');
     chip.classList.toggle('ctrip', tripMap);
     if (tripMap) { var rq = routeReady ? routeRows() : null; chip.innerHTML = '🧭 ' + (dest ? A.esc(short(dest.label)) : 'Trajet') + (rq ? ' · ' + (rq.total ? rq.total + ' arrêt' + (rq.total > 1 ? 's' : '') : 'sans arrêt') : '') + ' <span class="ar">›</span>'; return; }
@@ -199,7 +200,7 @@
     if (!ready() || pane.hidden && rail.hidden) return;
     if (listEl) scrollKeep = listEl.scrollTop;
     var all = mode !== 'route'; if (all !== !!window.__carShowAll) { window.__carShowAll = all; A.refreshMap(); } // hors trajet : toutes les stations sur la carte, pas seulement celles du trajet
-    renderRail(); renderSteps(); renderFavs(); renderChip(); saveSession(); drawMe(); pushPanel();
+    renderRail(); renderSteps(); renderFavs(); renderChip(); saveSession(); drawMe();
     if (!chip.hidden && !favBox.hidden) { // on mesure : si le bouton du bas touche les favorites, elles passent au-dessus (quelle que soit la largeur d'écran)
       var cr = chip.getBoundingClientRect(), fr = favBox.getBoundingClientRect();
       if (cr.right > fr.left - 6 && cr.bottom > fr.top + 2 && cr.top < fr.bottom - 2) { document.documentElement.classList.add('cfavs-up'); renderChip(); }
@@ -415,7 +416,7 @@
     if (m === 'route') return !dest ? 'dest' : routeReady || computing ? 'stops' : 'fuel';
     return FLOWS[m][0][0];
   }
-  function closeMode() { selected = null; setStep('map', 'map'); }
+  function closeMode() { selected = null; setStep('map', 'map'); if (!track && spd.v > 10) resume('panneau fermé'); } // en roulant, on retrouve la carte qui suit
 
   // ---- station choisie : marqueur, cible du bouton « Y aller » de l'hôte, carte centrée à droite de la carte flottante
   function select(s, fly) {
@@ -437,24 +438,78 @@
   function shifted(ll) { return ll; }
 
   // ---- ma position : le curseur choisi (🚗 Ma voiture › Position ; flèche, citadine, scooter gratuits, les autres avec Plus),
-  // tourné dans le sens de la marche. La carte reste nord en haut : FuelMap ne fait pas de guidage (Maps / Waze s'en chargent).
-  var meMk = null;
+  // tourné dans le sens de la marche. Si la carte tourne elle-même (sens de la route en haut), les deux rotations s'annulent : il
+  // pointe toujours vers le haut de l'écran.
+  var meMk = null, root = document.documentElement;
   function drawMe() {
     var f = A && A.fix; if (!f || !A.map || !window.FuelCursors) return;
     var k = A.car().icon || 'arrow', P = window.__fuelmapPlus; if (P && !P.has('icons') && !P.freeIcon(k)) k = 'arrow';
-    var hd = f.heading != null && !isNaN(f.heading) && (f.speed || 0) * 3.6 > 6 ? Math.round(f.heading) : meMk ? meMk._hd : 0;
-    var html = '<div class="cme" style="transform:rotate(' + hd + 'deg)">' + FuelCursors.svg(k) + '</div>';
-    var ic = function () { return L.divIcon({ className: '', html: html, iconSize: [0, 0], iconAnchor: [0, 0] }); };
+    var ic = function () { return L.divIcon({ className: '', html: '<div class="cme" style="transform:rotate(' + (hdg.v || 0) + 'deg)">' + FuelCursors.svg(k) + '</div>', iconSize: [0, 0], iconAnchor: [0, 0] }); };
     if (!meMk) meMk = L.marker([f.lat, f.lon], { icon: ic(), interactive: false, keyboard: false, zIndexOffset: 1200 }).addTo(A.map);
-    else { meMk.setLatLng([f.lat, f.lon]); if (meMk._html !== html) meMk.setIcon(ic()); }
-    meMk._html = html; meMk._hd = hd;
+    else { meMk.setLatLng([f.lat, f.lon]); if (meMk._k !== k) meMk.setIcon(ic()); }
+    meMk._k = k; var e = meMk.getElement(); if (e && e.firstChild) e.firstChild.style.transform = 'rotate(' + (hdg.v || 0) + 'deg)'; // même élément : il tourne en même temps que la carte
   }
-  // ---- la carte suit la voiture (1.9.1, demande de Denis) : d'office, nord en haut, et son zoom dépend de la vitesse (en ville on voit
-  // le quartier, sur autoroute ~25 km). Déplacer la carte du doigt (ou toucher une station) la décroche ; en roulant, elle reprend
-  // toute seule après 25 s sans toucher l'écran, ou tout de suite avec le bouton « ma position » de l'hôte.
-  var track = true, touched = 0, RESUME_MS = 25000;
+  // ---- orientation (1.9.6, demande de Denis) : « cap » = la carte tourne, le sens de la route est en haut (d'office) ; « nord » = nord en
+  // haut, seule la voiture tourne. Bouton rond au-dessus de 🎨 (flèche / N), choix mémorisé. C'est un simple affichage, pas un guidage.
+  // La carte devient un grand carré (html.crot) dont le centre est la voiture, aux 2/3 de la hauteur : on voit plus loin devant.
+  // flat = trajet entier affiché : nord en haut, sans rotation, jusqu'à ce que la carte suive de nouveau la voiture.
+  var orient = 'cap'; try { orient = localStorage.getItem('fuelmap-carorient') === 'nord' ? 'nord' : 'cap'; } catch (e) { }
+  var hdg = { v: null, map: 0, at: null }, box = null, flat = false; // v = cap de la voiture, map = rotation de la carte (degrés cumulés, sans tour complet)
+  function turned() { return root.classList.contains('crot'); }
+  function near180(d) { return ((d % 360) + 540) % 360 - 180; } // plus court chemin
+  function heading(f) { // cap : celui du GPS ; à défaut, la direction entre deux positions. À l'arrêt il ne change pas.
+    var h = null, p = hdg.at, d = p ? A.haversine(p.lat, p.lon, f.lat, f.lon) * 1000 : 0, kmh = f.speed != null && !isNaN(f.speed) ? f.speed * 3.6 : spd.v;
+    if (kmh > 6 && f.heading != null && !isNaN(f.heading)) h = f.heading;
+    else if (kmh > 6 && p && d > 12 && d < 500) { var r = Math.PI / 180, dl = (f.lon - p.lon) * r; h = Math.atan2(Math.sin(dl) * Math.cos(f.lat * r), Math.cos(p.lat * r) * Math.sin(f.lat * r) - Math.sin(p.lat * r) * Math.cos(f.lat * r) * Math.cos(dl)) / r; }
+    if (!p || d > 12) hdg.at = { lat: f.lat, lon: f.lon };
+    if (h == null) return;
+    if (hdg.v == null) { hdg.v = near180(h); return; }
+    var x = near180(h - hdg.v); if (Math.abs(x) >= 2) hdg.v += x; // sous 2°, c'est le GPS qui tremble
+  }
+  function turnMap(deg) {
+    var d = near180(deg - hdg.map); if (Math.abs(d) < 0.5) return; hdg.map += d;
+    root.style.setProperty('--nav-rot', -hdg.map + 'deg'); window.__mapRotation = hdg.map * Math.PI / 180;
+    if (Math.abs(d) > 4) A.refreshMap(); // les prix et les noms se redessinent droits tout de suite
+  }
+  function geometry() {
+    var px = function (v) { return parseFloat(getComputedStyle(root).getPropertyValue(v)) || 0; };
+    var l = px('--stable-l') + px('--rail'), r = innerWidth - px('--stable-r'), h = innerHeight, cx = l + Math.max(0, r - l) / 2, cy = h * 0.66;
+    var S = 2 * Math.ceil(Math.hypot(Math.max(cx - l, innerWidth - cx), Math.max(cy, h - cy))) + 8; // le carré couvre toute la partie libre, quel que soit l'angle
+    box = { l: l, r: r, h: h, cx: cx, cy: cy, S: S };
+    root.style.setProperty('--nav-s', S + 'px'); root.style.setProperty('--nav-x', Math.round(cx - S / 2) + 'px'); root.style.setProperty('--nav-y', Math.round(cy - S / 2) + 'px');
+  }
+  function layTurn() { // pose ou retire la carte tournée selon le choix ; le lieu montré ne change pas
+    var want = orient === 'cap' && !flat; if (!A || !A.map) return; if (!want && !turned()) return;
+    if (want) geometry(); else { hdg.map = 0; window.__mapRotation = 0; root.style.setProperty('--nav-rot', '0deg'); }
+    root.classList.toggle('crot', want); A.map.invalidateSize({ animate: false });
+  }
+  function toScreen(cp) { // point de la carte → point de l'écran, rotation comprise
+    var s = A.map.getSize(), x = cp.x - s.x / 2, y = cp.y - s.y / 2, a = hdg.map * Math.PI / 180, c = Math.cos(a), n = Math.sin(a);
+    return { x: box.cx + x * c + y * n, y: box.cy - x * n + y * c };
+  }
+  // la carte tournée est plus grande que l'écran : « à l'écran » = dans la partie libre, pas dans les limites de Leaflet
+  window.__carSeen = function () {
+    if (!A || !turned() || !box) return null;
+    return function (s) { var p = toScreen(A.map.latLngToContainerPoint([s.lat, s.lon])); return p.x >= box.l && p.x <= box.r && p.y >= 0 && p.y <= box.h; };
+  };
+  function drawNorth() { // montre l'orientation actuelle ; un toucher passe à l'autre
+    var cap = orient === 'cap'; if (northBox._o === orient) return; northBox._o = orient;
+    northBox.innerHTML = cap ? '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 2.5 19.5 20.5 12 16.8 4.5 20.5Z" fill="var(--accent)" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="32" height="32"><path d="M12 1 16 7.6H8Z" fill="#ff3b30"/><path d="M8 22V10.5L16 22V10.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    northBox.setAttribute('aria-label', cap ? 'Sens de la route en haut. Toucher pour mettre le nord en haut' : 'Nord en haut. Toucher pour mettre le sens de la route en haut');
+  }
+  northBox.addEventListener('click', function () {
+    orient = orient === 'cap' ? 'nord' : 'cap'; try { localStorage.setItem('fuelmap-carorient', orient); } catch (e) { }
+    log('voiture : orientation ' + orient); flat = false; layTurn(); if (A.fix) { track = true; followMe(true); } render();
+    A.toast(orient === 'cap' ? '⬆️ Sens de la route en haut' : '🧭 Nord en haut');
+  });
+  // ---- la carte suit la voiture (1.9.1, demande de Denis) : d'office, et son zoom dépend de la vitesse (en ville on voit le quartier, sur
+  // autoroute ~25 km). Déplacer la carte du doigt (ou toucher une station) la décroche ; en roulant, elle reprend toute seule après
+  // 15 s sans toucher l'écran (30 s pour « Voir le trajet »), dès qu'on ferme un panneau, ou avec le bouton « ma position » de l'hôte.
+  // Jusqu'à la 1.9.5 elle ne reprenait JAMAIS quand un trajet était affiché : plus de suivi ni de zoom de tout le voyage.
+  var track = true, touched = 0, RESUME_MS = 15000;
   var spd = { v: 0, t: 0, at: null, moved: false, bias: 0, zt: 0 }; // v = vitesse lissée (km/h) ; bias = zoom choisi à la main, gardé en plus ou en moins
-  var ZOOMS = [[30, 14.5], [50, 14], [80, 13], [110, 12], [130, 11.5]];
+  var ZOOMS = [[25, 13.5], [50, 13], [80, 12.25], [110, 11.5], [130, 11]]; // assez large pour voir des prix, même en ville
   function speedIn(f) { // vitesse lissée sur ~6 s : un feu rouge ou un coup de frein ne fait pas bouger le zoom
     var now = Date.now(), dt = spd.t ? (now - spd.t) / 1000 : 0, x = f.speed != null && !isNaN(f.speed) ? f.speed * 3.6 : null;
     if (x == null) x = spd.at && dt > 0.3 && dt < 20 ? Math.min(200, A.haversine(f.lat, f.lon, spd.at.lat, spd.at.lon) / dt * 3600) : spd.v; // GPS sans vitesse : distance / temps
@@ -469,21 +524,23 @@
   function keepZoom(z) { if (track && spd.moved) { spd.bias = 0; spd.bias = Math.max(-3, Math.min(3, z - speedZoom())); } } // zoom à la main pendant le suivi : on garde l'écart
   function followMe(force) {
     var f = A.fix, m = A.map; if (!f || pz || m._animatingZoom) return; A.setFollow(false);
+    if (turned() && hdg.v != null) turnMap(hdg.v);
     var now = Date.now(), cur = m.getZoom(), z = cur;
     if (spd.moved) { var w = speedZoom(); if (force || Math.abs(w - cur) >= 0.5 && now - spd.zt > 4000) { z = w; spd.zt = now; } } // par petits pas, au plus un toutes les 4 s
     else if (force) z = Math.max(13, cur);
+    if (z !== cur) log('voiture : zoom ' + z + ' à ' + Math.round(spd.v) + ' km/h');
     if (force) m.setView([f.lat, f.lon], z, { animate: false });
     else if (z !== cur) m.setView([f.lat, f.lon], z, { animate: true });
     else m.panTo([f.lat, f.lon], { animate: true, duration: 0.9, easeLinearity: 1 });
   }
+  function resume(why) { track = true; flat = false; layTurn(); log('voiture : la carte suit de nouveau la voiture (' + why + ')'); followMe(true); }
   function onFix() {
-    speedIn(A.fix);
     var seen = step === 'map' || step === 'list' && mode === 'map'; // un panneau couvre la carte : inutile de la bouger
-    if (!track && mode === 'map' && step === 'map' && spd.v > 10 && Date.now() - touched > RESUME_MS) { track = true; log('voiture : la carte suit de nouveau la voiture'); }
+    if (!track && step === 'map' && !align && spd.v > 10 && Date.now() - touched > RESUME_MS) { resume('15 s sans toucher'); return; }
     if (track && seen) followMe(false);
   }
   function recenter() {
-    track = true; spd.bias = 0; A.setFollow(false); log('voiture : la carte suit la position');
+    track = true; flat = false; spd.bias = 0; A.setFollow(false); layTurn(); log('voiture : la carte suit la position');
     if (A.fix) followMe(true); else A.locate().then(function () { followMe(true); }).catch(function () { });
   }
 
@@ -606,11 +663,22 @@
     setTimeout(function () { r.remove(); }, 450);
   }, true);
 
+  // ---- toucher une pastille quand la carte est tournée : Leaflet ne sait pas défaire la rotation et viserait à côté. On place chaque
+  // pastille à l'écran et on prend la plus proche du doigt.
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || !A || !A.map || !turned() || !box || !A.map.getContainer().contains(e.target)) return;
+    e.stopPropagation(); e.preventDefault();
+    var hs = A.stationHits ? A.stationHits() : [], best = null, bd = 44 * 44;
+    hs.forEach(function (h) { var q = toScreen(A.map.layerPointToContainerPoint(L.point(h.x, h.y))), dx = q.x - e.clientX, dy = q.y - e.clientY, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = h.s; } });
+    if (best) pick(best);
+  }, true);
+
   // ---- gestes renvoyés par l'hôte Android Auto (CarWebSurface). L'hôte ne dit pas où le doigt est posé :
   // une liste est affichée → le glisser la fait défiler ; sinon il déplace la carte. Le pincer zoome toujours la carte.
   var pdx = 0, pdy = 0, panRaf = 0, panEnd = null;
   function panMap(dx, dy) {
     track = false; // déplacer la carte du doigt : on arrête de suivre la voiture
+    if (turned()) { var a = hdg.map * Math.PI / 180, c = Math.cos(a), n = Math.sin(a), rx = dx * c - dy * n; dy = dx * n + dy * c; dx = rx; } // carte tournée : le geste est remis dans son repère
     pdx += dx; pdy += dy;
     if (!panRaf) panRaf = requestAnimationFrame(function () {
       panRaf = 0; var m = A.map, off = L.point(pdx, pdy); pdx = pdy = 0;
@@ -666,7 +734,7 @@
     var m = A.map;
     if (!pz) {
       var dpr = window.devicePixelRatio || 1, r = m.getContainer().getBoundingClientRect();
-      var p = track || x == null ? m.getSize().divideBy(2) : L.point(x / dpr - r.left, y / dpr - r.top); // carte tournée ou suivie : on zoome autour de la voiture
+      var p = track || turned() || x == null ? m.getSize().divideBy(2) : L.point(x / dpr - r.left, y / dpr - r.top); // carte tournée ou suivie : on zoome autour de la voiture
       pz = { z: m.getZoom(), p: p, ll: m.containerPointToLatLng(p) };
       A.setFollow(false); if (m._stop) m._stop(); m._moveStart(true, false);
     }
@@ -696,6 +764,7 @@
       .then(function () { town.busy = false; });
   }
   function viewSize() { // « ↔ 25 km · ↕ 15 km » : ce que couvre la carte affichée
+    if (turned() && box) { var kmpx = 40075.017 * Math.cos(A.map.getCenter().lat * Math.PI / 180) / 256 / Math.pow(2, A.map.getZoom()), g = function (d) { return A.num(d, d < 10 ? 1 : 0); }; return '↔ ' + g((box.r - box.l) * kmpx) + ' km · ↕ ' + g(box.h * kmpx) + ' km'; }
     var b = A.map.getBounds(), c = b.getCenter(), w = A.haversine(c.lat, b.getWest(), c.lat, b.getEast()), h = A.haversine(b.getNorth(), c.lng, b.getSouth(), c.lng);
     var f = function (d) { return d < 10 ? A.num(d, 1) : A.num(d, 0); };
     return '↔ ' + f(w) + ' km · ↕ ' + f(h) + ' km';
@@ -715,10 +784,11 @@
       if (centered) return; var f = A.fix;
       if (f) { centered = true; m.setView(shifted([f.lat, f.lon], 13), 13); }
     };
-    center();
+    layTurn(); center();
+    ['fuelmap:insets', 'fuelmap:state'].forEach(function (n) { document.addEventListener(n, function () { if (turned()) layTurn(); }); }); window.addEventListener('resize', function () { if (turned()) layTurn(); });
     document.addEventListener('fuelmap:stations', function () { schedule(); if (wantRoute && !computing && !routeReady && !routeErr) compute(); });
     document.addEventListener('fuelmap:fix', function () {
-      center(); drawMe(); onFix(); updateTown(); plusCheck();
+      speedIn(A.fix); heading(A.fix); center(); drawMe(); onFix(); updateTown(); plusCheck();
       if (wantRoute && !computing && !routeReady && !routeErr) compute();
       else if (step === 'list' && (!listEl || listEl.scrollTop < 10)) schedule();
     });
@@ -741,7 +811,7 @@
     render();
   }
   start();
-  function state() { return { mode: mode, step: step, track: track, kmh: Math.round(spd.v), zoomVitesse: A && A.map ? speedZoom() : null, dest: dest, selected: selected ? { id: selected.id, ville: selected.ville } : null, computing: computing, routeReady: routeReady, routeErr: routeErr, sortAsc: sortAsc, lastX: lastX, locked: locked(), listScroll: listEl ? listEl.scrollTop : null, rows: pane.querySelectorAll('.crow').length, zoom: A ? A.map.getZoom() : null, size: innerWidth + '×' + innerHeight }; }
+  function state() { return { mode: mode, step: step, track: track, orient: orient, carteTournee: turned() ? Math.round(near180(hdg.map)) : null, cap: hdg.v == null ? null : Math.round((hdg.v % 360 + 360) % 360), kmh: Math.round(spd.v), zoomVitesse: A && A.map ? speedZoom() : null, dest: dest, selected: selected ? { id: selected.id, ville: selected.ville } : null, computing: computing, routeReady: routeReady, routeErr: routeErr, sortAsc: sortAsc, lastX: lastX, locked: locked(), listScroll: listEl ? listEl.scrollTop : null, rows: pane.querySelectorAll('.crow').length, zoom: A ? A.map.getZoom() : null, size: innerWidth + '×' + innerHeight }; }
   function dump() { try { log('écran voiture : ' + JSON.stringify(state()) + ' | carte zoom ' + A.map.getZoom() + ' centre ' + JSON.stringify(A.map.getCenter()) + ' taille ' + JSON.stringify(A.map.getSize()) + ' | GPS ' + JSON.stringify(A.fix)); } catch (e) { } }
   // Pour Android (catégorie POI) : arrêts carburant restants du trajet préparé + destination, à envoyer à Maps / Waze.
   function navPt(s) { var k = A.pick(s, A.fuelsFor(A.car().fuel)); return { lat: s.lat, lon: s.lon, label: plainName(s), price: k >= 0 ? A.price3(s.p[k]) + ' €' : '' }; }
@@ -764,23 +834,6 @@
     A.toast('Choisis d\'abord une station, ou prépare un trajet (🧭)');
   }
   var FULL_TRIP = 'E'; // façon d'envoyer arrêts + destination d'un coup : lien Google Maps « itinéraire » avec étapes (validé en 1.8.4)
-  // Panneau de l'hôte (à gauche, obligatoire en POI) : lignes FIXES (l'hôte compte chaque changement de structure, 5 max),
-  // seuls les sous-titres suivent la page.
-  var lastPanel = '';
-  function hostPanel() {
-    var p = navPlan(), s0 = p.stops[0], rr = routeRows(), vs = [];
-    try { vs = viewStations(); } catch (e) { }
-    var min = vs.length ? vs.reduce(function (a, b) { return b.p < a.p ? b : a; }) : null, max = vs.length ? vs.reduce(function (a, b) { return b.p > a.p ? b : a; }) : null;
-    return {
-      go: s0 ? '⛽ ' + s0.label + (s0.price ? ' · ' + s0.price : '') + (p.dest ? ' → 🏁 ' + p.dest.label : '') : p.dest ? '🏁 ' + p.dest.label + ' (sans arrêt)' : 'Choisis une station, ou prépare un trajet',
-      trip: dest ? '🏁 ' + short(dest.label) + (computing ? ' · calcul…' : routeReady && rr ? ' · ' + (rr.total ? rr.total + ' arrêt' + (rr.total > 1 ? 's' : '') : 'sans arrêt') : '') : 'Destination › réservoir › arrêts',
-      near: !A.stations.length ? 'Chargement des prix…' : min ? '▼ ' + A.price3(min.p) + ' € · ▲ ' + A.price3(max.p) + ' € · ' + vs.length + ' stations à l’écran' : 'Aucune station ici · dézoome'
-    };
-  }
-  function pushPanel() {
-    if (!(window.AndroidAuto && window.AndroidAuto.panel)) return;
-    try { var j = JSON.stringify(hostPanel()); if (j !== lastPanel) { lastPanel = j; window.AndroidAuto.panel(j); } } catch (e) { }
-  }
   function openMode(m, st) { alignClose(); setStep(st || startOf(m), m); } // depuis le panneau de l'hôte
   // « Mon trajet » du panneau de l'hôte : le trajet entier et ses arrêts à l'écran (sinon l'étape qui manque : destination, réservoir)
   function tripView() {
@@ -789,7 +842,7 @@
     log('voiture : vue du trajet entier');
   }
   function fitTrip(now) { // le trajet entier à droite de la colonne, au-dessus du bouton du bas
-    var m = A.map, R = A.route; if (!R || !R.bounds) return; track = false; A.setFollow(false);
+    var m = A.map, R = A.route; if (!R || !R.bounds) return; track = false; A.setFollow(false); flat = true; layTurn(); if (now) touched = Date.now() + 15000; // 30 s pour regarder le trajet, puis la carte suit de nouveau (si on roule)
     m.fitBounds(R.bounds, { paddingTopLeft: [Math.max(0, rail.getBoundingClientRect().right - m.getContainer().getBoundingClientRect().left) + 30, 70], paddingBottomRight: [40, 80], animate: !now });
   }
   function target() { // ce que « Y aller » doit viser : la station choisie, sinon la destination du trajet
@@ -823,5 +876,5 @@
     if (!ready() || !A.addNote(text, town.name)) return;
     log('voiture : note dictée (' + String(text).length + ' caractères)'); A.toast('📝 Note enregistrée'); render();
   }
-  window.__fuelmapCar = { render: render, select: select, pick: pick, setDest: setDest, scroll: scroll, fling: fling, zoom: zoom, state: state, dump: dump, setStep: setStep, target: target, navPlan: navPlan, hostPanel: hostPanel, hostGo: hostGo, openMode: openMode, tripView: tripView, goTo: function (lat, lon, label) { setDest({ lat: +lat, lon: +lon, label: label || 'Destination' }); }, recenter: recenter, addNote: addNote, lockTest: function (on) { lock.test = !!on; } };
+  window.__fuelmapCar = { render: render, select: select, pick: pick, setDest: setDest, scroll: scroll, fling: fling, zoom: zoom, state: state, dump: dump, setStep: setStep, target: target, navPlan: navPlan, hostGo: hostGo, openMode: openMode, tripView: tripView, goTo: function (lat, lon, label) { setDest({ lat: +lat, lon: +lon, label: label || 'Destination' }); }, recenter: recenter, addNote: addNote, lockTest: function (on) { lock.test = !!on; } };
 })();

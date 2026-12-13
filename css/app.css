@@ -829,6 +829,13 @@ html.cpane-wide .ctop3 { grid-template-columns: repeat(4, minmax(0, 1fr)); } htm
 /* 1.9.4 : 🎨 en bas à droite, à côté des prix (la colonne peut être cachée par le panneau d'Android Auto en écran partagé) */
 #carSet { position: fixed; z-index: 712; right: calc(max(var(--stable-r), 0px) + 10px); bottom: calc(var(--stable-b) + 10px); width: 52px; height: 52px; padding: 0; border-radius: 50%; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 25px; line-height: 1; } #carSet[hidden] { display: none; } #carSet:active { filter: brightness(1.25); }
 html[data-carui] #carChip, html[data-carui].cfavs #carChip, html[data-carui].cfavs.cfavs-up #carChip { min-width: 0; max-width: calc(100vw - var(--cleft) - 60px - 70px - max(var(--stable-r), 0px)); } #carChip.ctrip { overflow: hidden; text-overflow: ellipsis; }
+/* 1.9.6 : carte tournée dans le sens de la route (html.crot, js/car.js) = grand carré centré sur la voiture ; bouton flèche / N */
+html[data-carui].crot #map { left: var(--nav-x) !important; top: var(--nav-y) !important; right: auto !important; bottom: auto !important; width: var(--nav-s); height: var(--nav-s); transform: rotate(var(--nav-rot, 0deg)); transition: transform .5s linear; will-change: transform; }
+html[data-carui].crot body::before { content: ""; position: fixed; z-index: 1; left: 0; top: 0; bottom: 0; width: var(--stable-l); background: var(--map-bg); } /* à gauche de la colonne : rien, comme quand la carte est droite */
+html.crot .fresh-ring, html.crot .csel-marker { rotate: calc(-1 * var(--nav-rot, 0deg)); transition: rotate .5s linear; }
+html.crot .pulse { transform: translate(-50%, -50%) rotate(calc(-1 * var(--nav-rot, 0deg))); transition: transform .5s linear; }
+html.crot .stop-marker { transform-origin: 0 0; transform: rotate(calc(-1 * var(--nav-rot, 0deg))) translate(-50%, -130%); transition: transform .5s linear; }
+#carNorth { position: fixed; z-index: 712; right: calc(max(var(--stable-r), 0px) + 10px); bottom: calc(var(--stable-b) + 72px); width: 52px; height: 52px; padding: 0; border-radius: 50%; background: var(--panel); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center; } #carNorth[hidden], html.calign #carNorth { display: none; } #carNorth:active { filter: brightness(1.25); }
 #carChip.t4 .cxd { display: none; } #carChip.t3 { padding: 0 12px; }
 html.cnarrow #carRefresh { display: none; } html[data-carui].cnarrow #carChip { left: var(--cleft); max-width: calc(100vw - var(--cleft) - 70px - max(var(--stable-r), 0px)); }
 .navall { margin: 4px 0 2px; } .navall a { text-decoration: none; text-align: center; }

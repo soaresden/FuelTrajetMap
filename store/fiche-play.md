@@ -160,19 +160,18 @@ Si la revue refuse la catégorie navigation, repli possible en « points d'inté
 
 ## 5. Version (Tests → Test interne, puis Production)
 
-AAB : `apk/FuelMap-1.9.5.aab` (versionCode 83). **Nom de la version** : `1.9.5`
+AAB : `apk/FuelMap-1.9.7.aab` (versionCode 85). **Nom de la version** : `1.9.7`
 
 **Notes de version** (500 max) :
 
 ```
 <fr-FR>
 Android Auto :
-• Nouveau bouton 🎨 en bas à droite, accessible même en écran partagé
+• La carte tourne dans le sens de la route ; un bouton flèche / N remet le nord en haut
+• Le zoom s'adapte à ta vitesse : large sur autoroute, serré en ville, même avec un trajet affiché
+• Le menu de gauche tient sans défiler
+• Bouton 🎨 en bas à droite, accessible même en écran partagé
 • Place la colonne où tu veux (🎨 › Aligner la colonne)
-• Plus de grand vide à gauche sur certains écrans
-• La carte suit ta voiture, le zoom s'adapte à ta vitesse
-• Tous les thèmes visibles d'un coup
-• La colonne tient en entier sur tous les écrans
 
 Et une appli plus légère.
 </fr-FR>

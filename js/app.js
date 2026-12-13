@@ -551,7 +551,8 @@
       if (state.brand && s.brand !== state.brand) continue;
       if (inRupture(s, fis)) rupt.push(s); else if (fis.some(function (f) { return s.p[f] > 0; })) stale.push(s); // prix trop ancien
     }
-    var inView = good.filter(function (s) { return vb.contains([s.lat, s.lon]); });
+    var seen = window.__carSeen && window.__carSeen() || function (s) { return vb.contains([s.lat, s.lon]); }; // voiture, carte tournée : seulement ce qui est vraiment à l'écran
+    var inView = good.filter(seen);
     var prices = inView.map(function (s) { return s._p; }).sort(function (a, b) { return a - b; });
     var lo = 0, hi = 1, med = 0.5;
     if (prices.length) {
@@ -563,7 +564,7 @@
       inView.forEach(function (s) { if (s._p < minS._p) minS = s; if (s._p > maxS._p) maxS = s; });
       viewStats = { n: inView.length, min: minS, max: maxS, med: med, mean: prices.reduce(function (a, b) { return a + b; }, 0) / prices.length };
     } else viewStats = { n: 0 };
-    viewStats.rupt = rupt.filter(function (s) { return vb.contains([s.lat, s.lon]); }).length;
+    viewStats.rupt = rupt.filter(seen).length;
     viewStats.fresh = inView.filter(function (s) { return ageHours(s, pick(s, fis)) <= 6; }).length;
     renderStats();
 
@@ -588,12 +589,13 @@
     [viewStats && viewStats.max, viewStats && viewStats.min, window.__carSel].forEach(function (x) { /* + la station choisie dans la voiture */ var ix = x ? good.indexOf(x) : -1; if (ix > 0) { good.splice(ix, 1); good.unshift(x); } });
     var big = carUi(), PW = big ? 68 : 52, PH = big ? 26 : 21; // écran voiture : pastilles de prix plus grosses, lisibles d'un coup d'œil
     var pills = [], dots = [], usePills = zoom >= 10.5, occ = {}, heatPts = [];
-    var shortage = state.shortage;
+    var shortage = state.shortage, rot = window.__mapRotation || 0, rc = Math.cos(rot), rs = Math.sin(rot); // carte tournée (voiture) : pastilles et noms restent droits, et leurs places se comparent dans le sens de l'écran
     good.forEach(function (s) {
       var p = pt(s); p.s = s; p.t = shortage ? confidence(s, pick(s, fis)).t : Math.max(0, Math.min(1, tone(s._p))); hits.push({ x: p.lx, y: p.ly, s: s }); heatPts.push(p);
       if (usePills) {
-        var gx = Math.floor(p.x / (PW + 2)), gy = Math.floor(p.y / (PH + 3)), free = true, a, b;
-        for (a = -1; a <= 1 && free; a++) for (b = -1; b <= 1; b++) { var o = occ[(gx + a) + ':' + (gy + b)]; if (o && Math.abs(o.x - p.x) < PW + 2 && Math.abs(o.y - p.y) < PH + 1) { free = false; break; } }
+        p.sx = p.x * rc + p.y * rs; p.sy = p.y * rc - p.x * rs;
+        var gx = Math.floor(p.sx / (PW + 2)), gy = Math.floor(p.sy / (PH + 3)), free = true, a, b;
+        for (a = -1; a <= 1 && free; a++) for (b = -1; b <= 1; b++) { var o = occ[(gx + a) + ':' + (gy + b)]; if (o && Math.abs(o.sx - p.sx) < PW + 2 && Math.abs(o.sy - p.sy) < PH + 1) { free = false; break; } }
         if (free) { occ[gx + ':' + gy] = p; pills.push(p); return; }
       }
       dots.push(p);
@@ -612,10 +614,9 @@
     }
     if (state.favs.length) { // ★ au-dessus des stations favorites
       ctx.font = '700 17px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3;
-      good.concat(stale, rupt).forEach(function (s) { if (!isFav(s)) return; var p = pt(s); ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.strokeText('★', p.x, p.y - 17); ctx.fillStyle = '#ffd60a'; ctx.fillText('★', p.x, p.y - 17); });
+      good.concat(stale, rupt).forEach(function (s) { if (!isFav(s)) return; var p = pt(s); ctx.save(); ctx.translate(p.x, p.y); if (rot) ctx.rotate(rot); ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.strokeText('★', 0, -17); ctx.fillStyle = '#ffd60a'; ctx.fillText('★', 0, -17); ctx.restore(); });
     }
     ctx.font = '700 ' + (big ? 15 : 12) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    var rot = window.__mapRotation || 0; // carte tournée (guidage voiture) : les pastilles restent lisibles
     for (i = pills.length - 1; i >= 0; i--) {
       var q = pills[i], w = PW, h = PH;
       ctx.save(); ctx.translate(q.x, q.y); if (rot) ctx.rotate(rot);
@@ -641,20 +642,20 @@
   }
   function drawTowns(ctx, m, tl, full, zoom, pills, PW, PH) {
     if (zoom < 8) return;
-    var big = carUi(), fs = big ? (zoom < 10 ? 17 : 19) : (zoom < 10 ? 12 : 14), minN = zoom < 9 ? 8 : zoom < 10 ? 4 : zoom < 11.5 ? 2 : 1, dark = isDark(), rot = window.__mapRotation || 0;
-    var b = m.getBounds().pad(0.1), boxes = pills.map(function (q) { return [q.x - PW / 2 - 2, q.y - PH / 2 - 2, q.x + PW / 2 + 2, q.y + PH / 2 + 2]; }), drawn = 0;
+    var big = carUi(), fs = big ? (zoom < 10 ? 17 : 19) : (zoom < 10 ? 12 : 14), minN = zoom < 9 ? 8 : zoom < 10 ? 4 : zoom < 11.5 ? 2 : 1, dark = isDark(), rot = window.__mapRotation || 0, rc = Math.cos(rot), rs = Math.sin(rot);
+    var b = m.getBounds().pad(0.1), boxes = pills.map(function (q) { return [q.sx - PW / 2 - 2, q.sy - PH / 2 - 2, q.sx + PW / 2 + 2, q.sy + PH / 2 + 2]; }), drawn = 0;
     ctx.font = '800 ' + fs + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     var free = function (r) { for (var i = 0; i < boxes.length; i++) { var o = boxes[i]; if (r[0] < o[2] && r[2] > o[0] && r[1] < o[3] && r[3] > o[1]) return false; } return true; };
     var list = townList();
     for (var i = 0; i < list.length && drawn < 60; i++) {
       var t = list[i]; if (t.n < minN) break; if (!b.contains([t.lat, t.lon])) continue;
-      var p = m.latLngToLayerPoint([t.lat, t.lon]), x = p.x - tl.x, y = p.y - tl.y, w = ctx.measureText(t.name).width + 8, h = fs + 6, spot = null;
+      var p = m.latLngToLayerPoint([t.lat, t.lon]), ux = p.x - tl.x, uy = p.y - tl.y, x = ux * rc + uy * rs, y = uy * rc - ux * rs, w = ctx.measureText(t.name).width + 8, h = fs + 6, spot = null;
       var tries = [[0, 0], [0, -(PH + h) / 2 - 4], [0, (PH + h) / 2 + 4], [-(PW + w) / 2 - 4, 0], [(PW + w) / 2 + 4, 0]];
       if (t.n >= 6) tries = tries.concat([[0, -PH - h - 10], [0, PH + h + 10], [-(PW + w) / 2 - 4, -PH - 6], [(PW + w) / 2 + 4, -PH - 6], [-(PW + w) / 2 - 4, PH + 6], [(PW + w) / 2 + 4, PH + 6], [0, -2 * PH - h - 16]]); // grande ville : on cherche plus loin
       tries.some(function (d) { var r = [x + d[0] - w / 2, y + d[1] - h / 2, x + d[0] + w / 2, y + d[1] + h / 2]; if (free(r)) { spot = [x + d[0], y + d[1], r]; return true; } return false; });
       if (!spot) continue;
       boxes.push(spot[2]); drawn++;
-      ctx.save(); ctx.translate(spot[0], spot[1]); if (rot) ctx.rotate(rot);
+      ctx.save(); ctx.translate(spot[0] * rc - spot[1] * rs, spot[0] * rs + spot[1] * rc); if (rot) ctx.rotate(rot);
       ctx.lineWidth = big ? 5 : 4; ctx.strokeStyle = dark ? 'rgba(0,0,0,.85)' : 'rgba(255,255,255,.92)'; ctx.strokeText(t.name, 0, 0);
       ctx.fillStyle = dark ? '#ffffff' : '#111418'; ctx.fillText(t.name, 0, 0);
       ctx.restore();

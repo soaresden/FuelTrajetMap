@@ -39,7 +39,7 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
 ## Règles non négociables
 
 - **versionCode jamais réutilisé** : le Play Console grille un code dès qu'un AAB est téléversé, même en brouillon.
-  Dernier utilisé : **83 (1.9.5)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
+  Dernier utilisé : **85 (1.9.7)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
   de `version` dans `js/config.js`, et du nom de cache dans `sw.js`. Les trois ensemble, toujours.
 - Chaque livraison fournit : l'**AAB** (Play, signé avec la clé d'upload) et un commit. **Plus d'APK** : depuis la 1.5.9 Denis
   installe uniquement via le Play Store (tests internes). Les `*.apk`/`*.aab` sont ignorés par git ; ils vivent dans `apk/`.
@@ -68,7 +68,8 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
   C'est un répertoire de stations (POI) qui sert à ANTICIPER un long trajet : où s'arrêter, combien mettre, de façon optimisée.
   Ensuite, l'appli GPS guide : bouton « 🧭 Naviguer avec la dernière appli GPS lancée » (voiture : `AndroidAuto.navPlan` →
   ACTION_NAVIGATE SANS appli précise, l'hôte prend la dernière lancée ; téléphone : lien geo:, et « Tout le trajet dans Google Maps »).
-  Ne jamais réintroduire de guidage FuelMap (voix, manœuvres, vue tournée, compteur, bandeau d'arrêt…).
+  Ne jamais réintroduire de guidage FuelMap (voix, manœuvres, compteur, bandeau d'arrêt…). Seule exception, demandée par Denis le 13/12 :
+  la carte de la voiture TOURNE dans le sens de la route (1.9.6) ; c'est un simple affichage.
 - README : exemples avec des lieux et un véhicule fictifs (« Ma 208 », Tours → Nantes), jamais les données perso de Denis.
 - Heures publiées par l'État = heure de Paris, mais l'API ODS leur colle « +00:00 » à tort : on parse en local (`localMs`,
   `Europe/Paris` côté Java). Ne pas « corriger » ça.
@@ -152,7 +153,7 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
 > Une étape ouverte prend TOUTE la place libre (Denis : « pas tout riquiqui ») : `#carPane` de la colonne au bord droit, du haut en
 > bas, textes plus grands, listes en grille (colonnes de 380 px × taille des textes), fiche station et historique côte à côte.
 > Ma position = le curseur choisi (`drawMe`, Ma voiture › « Position » ; flèche / citadine / scooter gratuits, le reste Plus), tourné
-> dans le sens de la marche, carte nord en haut ; « ma position » de l'hôte = centrer + suivre (`track`), un glisser le décroche.
+> dans le sens de la marche, carte nord en haut (tournée depuis la 1.9.6) ; « ma position » de l'hôte = centrer + suivre (`track`), un glisser le décroche.
 
 Denis veut un écran **épuré** : la carte d'abord, le reste **par étapes**. Colonne fine (60 px) à gauche : en tête l'icône de l'appli,
 « FuelMap » et la version (pour savoir qu'on est dans l'appli), puis icônes seules ⛽ Stations, 🧭 Trajet, 🚨 Pénurie, 🚗 Ma voiture, 🎨 Thème, et
@@ -368,6 +369,19 @@ l'étape est une **carte flottante** à gauche (`#carPane`, 330 px, hauteur selo
   « écran voiture L×H css, densité d », `onSurfaceAvailable … dpi`). Simulation : 760×720, `carStable(26,12,12,267); carInsets(26,12,12,267)`
   + un cadre de 380 px par-dessus.
 - 1.9.5 (code 83) : même contenu que la 1.9.4, dont le code 82 était déjà pris dans la Play Console.
+- 1.9.6 (demandes de Denis du 13/12) : (1) Panneau de l'hôte : il fallait le faire défiler → 4 lignes de un ou deux mots, SANS sous-titre
+  (🧭 Naviguer, 🗺️ Mon trajet, ⛽ Stations, 🚨 Pénurie) ; `AndroidAuto.panel` / `hostPanel` supprimés. Sa hauteur ne se vérifie qu'en voiture ;
+  si ça ne suffit pas : retirer le titre « FuelMap » du `ListTemplate`. (2) Carte tournée dans le sens de la route (`orient` 'cap', d'office)
+  ou nord en haut ('nord') : bouton rond `#carNorth` (flèche / N) au-dessus de 🎨, `localStorage['fuelmap-carorient']`. `html.crot` = `#map`
+  est un grand carré tourné (`--nav-rot`), centré sur la voiture aux 2/3 de la hauteur (`geometry`, `layTurn`) ; `hdg.v` = cap (GPS, sinon
+  direction entre deux positions ; figé à l'arrêt), `turnMap` ; `flat` = « Voir le trajet », nord en haut. Carte plus grande que l'écran :
+  ne JAMAIS se servir de `map.getBounds()` pour « ce qui est à l'écran » → `window.__carSeen()` (chip, min / max, taille de la vue).
+  Pastilles et noms : droits, et leurs chevauchements se calculent dans le sens de l'écran (`sx`, `sy`). Toucher : `toScreen` + `stationHits`.
+  (3) Zoom selon la vitesse : il ne reprenait JAMAIS avec un trajet affiché (reprise réservée au mode Stations), donc pas de suivi ni de
+  zoom du voyage. Reprise maintenant après 15 s sans toucher (30 s pour « Voir le trajet »), ou dès qu'on ferme un panneau en roulant.
+  `ZOOMS` élargi : 25 km/h → 13,5 ; 50 → 13 ; 80 → 12,25 ; 110 → 11,5 ; 130 → 11 (à 14,5 on voyait « Aucune station ici » en ville).
+  Journal : « voiture : zoom Z à N km/h », « la carte suit de nouveau la voiture (raison) ».
+- 1.9.7 (code 85) : même contenu que la 1.9.6, dont le code 84 était déjà pris dans la Play Console.
 État et journalisation : `__fuelmapCar.state()/dump()`. Plein : question « tu viens de faire le plein ? » (fillup.js) à gauche.
 
 ## Téléphone
@@ -402,6 +416,10 @@ la section « Sécurité des données » (lu sur l'appareil, seul le lieu choisi
   jour ou le fichier plus de 12 h. Dans l'appli : pastille « ⚠️ prix d'il y a N j » (`staleDays`).
 - `data/` n'est pas dans git : le 3/11 à 3 h, un HTTP 504 de l'État a publié le site SANS fr.json. Depuis, le workflow recopie d'abord
   les fichiers déjà en ligne (étape « Reprendre les données déjà publiées ») et `get()` fait 3 essais (20 s, 60 s).
+- Le 13/12 à 21 h, le site s'est retrouvé SANS `data/` juste après un push : GitHub Pages était resté en mode « legacy » (Source = branche
+  main), donc chaque push lançait AUSSI « pages build and deployment », qui publie le dépôt brut (sans les prix). D'habitude il finissait
+  avant notre workflow ; ce soir-là, après. Réglé : Source = « GitHub Actions » (`gh api repos/soaresden/FuelTrajetMap/pages` →
+  `build_type: workflow`). Après chaque push, vérifier que `data/fr.json` répond 200 ; sinon `gh workflow run pages.yml`.
 - Italie : mimit.gov.it ne répond plus hors d'Italie depuis mi-octobre 2026 (ni GitHub, ni le PC de Denis) → `backup` de la source `it`
   (sources.js) = https://leixien.github.io/FuelFinder_DATA/stations.json (projet libre Apache-2.0 qui republie chaque jour les CSV du
   MIMIT depuis l'Italie), refusé s'il a plus de 4 jours ou moins de 15 000 stations. La source officielle reste essayée en premier.
