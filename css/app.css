@@ -673,7 +673,7 @@ html[data-carui] .fs-fchip { padding: 4px 8px; font-size: 13px; }
 /* Ma voiture sur un écran assez large : deux colonnes (carnet + carburant | conso, réservoir, couleur), tout tient sans défiler */
 html.cpane-wide #carPane { width: 620px; }
 .c2col > div + div { margin-top: 6px; }
-html.cpane-wide .c2col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+html.cpane-wide .c2col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 html.cpane-wide .c2col > div + div { margin-top: 0; }
 html.cpane-wide .c2col .cseg { margin-top: 0; }
 /* saisie d'une note : le bouton garde sa taille, la zone de texte prend le reste (le bouton « pleine largeur » l'écrasait) */
@@ -687,7 +687,7 @@ html.cpane-wide .c2col .cseg { margin-top: 0; }
 @media (max-height: 430px) { #carRail { gap: 3px; } #carRail .cbrand b { display: none; } #carRail .cbrand img { width: 22px; height: 22px; } }
 #carRail .cgrp { position: relative; margin-top: 7px; } #carRail .cgrp::before { content: ''; position: absolute; top: -6px; left: 8px; right: 8px; border-top: 1px solid var(--line); }
 /* destination : maison / travail côte à côte en tête */
-.chw { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .chw .crow.off { opacity: .5; } .csub.ckeep { margin-top: 8px; height: auto; min-height: 44px; padding: 6px 12px; line-height: 1.25; } /* « Garder ce lieu » : dans le corps de la carte, sur deux lignes si besoin */
+.chw { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; } .chw .crow.off { opacity: .5; } .csub.ckeep { margin-top: 8px; height: auto; min-height: 44px; padding: 6px 12px; line-height: 1.25; } /* « Garder ce lieu » : dans le corps de la carte, sur deux lignes si besoin */
 /* notes dans la voiture */
 .cnoteit { padding: 6px 8px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); margin-bottom: 5px; }
 .cnoteit .nw { font-size: 12px; color: var(--muted); } .cnoteit .nt { font-size: 15px; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -784,7 +784,7 @@ html[data-carui] #carPane .crow .l1 { font-size: 19px; } html[data-carui] #carPa
 html[data-carui] #carPane .cbig { height: 60px; font-size: 21px; } html[data-carui] #carPane .csub { height: 46px; font-size: 17px; }
 html[data-carui] #carPane .cmsg { font-size: 19px; } html[data-carui] #carPane .ctg { font-size: 15px; } html[data-carui] #carPane .ctrip { font-size: 18px; }
 html[data-carui] #carPane .ccard .big { font-size: 40px; } html[data-carui] #carPane .ccard .ln { font-size: 17px; }
-html[data-carui].cpane-wide #carPane .clist { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(380px * var(--cfs, 1)), 1fr)); gap: 6px 10px; align-content: start; }
+html[data-carui].cpane-wide #carPane .clist { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 6px 10px; align-content: start; } /* 380 px déjà agrandis par le zoom du texte ; jamais plus large que le panneau */
 html[data-carui].cpane-wide #carPane .clist > :not(.crow) { grid-column: 1 / -1; }
 html[data-carui].cpane-wide #carPane .clist > .chw { grid-column: auto; } /* Maison / Travail : une case comme les autres lignes */
 html[data-carui].cpane-wide #carPane .cfoot { display: flex; gap: 10px; } html[data-carui].cpane-wide #carPane .cfoot > * { flex: 1; margin-top: 0; }
@@ -810,4 +810,11 @@ html[data-carui] #carPane .cth2 .ctg { font-size: 13px; line-height: 1.2; }
 html[data-carui].csteps-low { --clow: calc(8px + 46px * var(--cfs, 1)); }
 html[data-carui].csteps-low.cpane-low #carPane { top: calc(max(var(--stable-t), 78px) + var(--clow)); max-height: none; }
 html[data-carui].carpane-open.csteps-low #carPane { height: calc(100vh - max(var(--stable-t), 78px) - var(--clow) - var(--stable-b) - 8px); }
+/* 1.9.2 : boutons du bas sur deux lignes si besoin (« Naviguer avec la dernière appli… » était coupé) ; panneau étroit (cpane-tight) :
+   dans Ma voiture, le nom du réglage passe au-dessus de − valeur + (le + sortait du cadre) */
+html[data-carui] #carPane .cfoot .cbig { white-space: normal; line-height: 1.1; font-size: 19px; }
+html[data-carui].cpane-wide #carPane .cfoot .cbig { flex: 2 1 0; } html[data-carui].cpane-wide #carPane .cfoot .csub { flex: 1 1 0; height: auto; line-height: 1.15; padding: 0 6px; }
+html.cpane-tight .c2col .cadj { grid-template-columns: 44px minmax(0, 1fr) 44px; } html.cpane-tight .c2col .cadj span { grid-column: 1 / -1; }
+html[data-carui].cpane-tight #carPane .cfoot .cbig { font-size: 16px; }
+html.cpane-tight .c2col .copt { font-size: 13px; padding: 0 3px; }
 .navall { margin: 4px 0 2px; } .navall a { text-decoration: none; text-align: center; }

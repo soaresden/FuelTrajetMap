@@ -211,7 +211,7 @@
     var show = panelStep(); pane.classList.toggle('open', show);
     var wide = show && !(step === 'setup' && wheel) && innerWidth >= 760; document.documentElement.classList.toggle('cpane-wide', wide); // panneau large : listes et réglages sur deux colonnes, tout tient sans défiler
     document.documentElement.classList.toggle('carpane-open', show);
-    document.documentElement.classList.toggle('cpane-low', show); // panneau sur toute la largeur : il passe sous le bouton « ma position » de l'hôte
+    document.documentElement.classList.toggle('cpane-low', show); document.documentElement.classList.toggle('cpane-tight', wide && pane.getBoundingClientRect().width / fontK < 620); // panneau sur toute la largeur : il passe sous le bouton « ma position » de l'hôte
     if (!selected && selMarker) { try { selMarker.remove(); } catch (e) { } selMarker = null; window.__carSel = null; A.refreshMap(); } // plus de station choisie : plus de marqueur
     if (!show) { listEl = null; return; }
     var c = A.car(), head = '', body = '', foot = '', fit = false, fuelLabel = A.FUELS[A.FUEL_INDEX[c.fuel]].label;

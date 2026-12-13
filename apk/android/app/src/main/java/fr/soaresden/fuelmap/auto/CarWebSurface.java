@@ -106,7 +106,7 @@ public class CarWebSurface implements SurfaceCallback {
             web.setWebViewClient(new WebViewClient() {
                 @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) { return serveAsset(req); }
                 @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) { return handleExternal(req.getUrl()); }
-                @Override public void onPageFinished(WebView v, String url) { Diag.i(TAG, "page chargée " + url); if (stable != null) sendStable(stable); if (visible != null) sendInsets(visible); }
+                @Override public void onPageFinished(WebView v, String url) { Diag.i(TAG, "page chargée " + url); js("console.log('écran voiture '+innerWidth+'×'+innerHeight+' css, densité '+devicePixelRatio)"); if (stable != null) sendStable(stable); if (visible != null) sendInsets(visible); }
                 @Override public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) { if (!req.getUrl().getPath().startsWith("/icons/brands/")) Diag.w(TAG, "erreur " + req.getUrl() + " : " + err.getDescription()); }
                 @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { Diag.e(TAG, "renderer perdu (crash=" + d.didCrash() + ")"); main.post(() -> { release(true); attach(curSurface != null ? curSurface : surface, w, h, dpi); }); return true; }
             });
@@ -200,20 +200,28 @@ public class CarWebSurface implements SurfaceCallback {
     @Override
     public void onVisibleAreaChanged(@NonNull Rect r) { Diag.i(TAG, "zone visible " + r); visible = new Rect(r); sendInsets(r); }
 
+    /**
+     * L'hôte compte en pixels RÉELS de l'écran, la page en pixels CSS (= réels / devicePixelRatio). Sans cette division, sur un écran
+     * dense (× 1,67), la colonne et les cadres se posaient 1,67 fois trop loin à droite : grand vide après le panneau de l'hôte.
+     */
+    private void zone(String fn, Rect r) {
+        js("(function(k){window.__fuelmap&&window.__fuelmap." + fn + "&&window.__fuelmap." + fn + "(" + r.top + "/k," + (width - r.right) + "/k," + (height - r.bottom) + "/k," + r.left + "/k)})(window.devicePixelRatio||1)");
+    }
+
     private void sendInsets(Rect r) {
-        js("window.__fuelmap&&window.__fuelmap.carInsets&&window.__fuelmap.carInsets(" + r.top + "," + (width - r.right) + "," + (height - r.bottom) + "," + r.left + ")");
+        zone("carInsets", r);
     }
 
     @Override public void onStableAreaChanged(@NonNull Rect r) { Diag.i(TAG, "zone stable " + r); stable = r; sendStable(r); }
     private Rect stable;
-    private void sendStable(Rect r) { js("window.__fuelmap&&window.__fuelmap.carStable&&window.__fuelmap.carStable(" + r.top + "," + (width - r.right) + "," + (height - r.bottom) + "," + r.left + ")"); }
+    private void sendStable(Rect r) { zone("carStable", r); }
 
     /* Gestes : l'hôte envoie des déplacements sans position ; la page décide (liste de gauche si le dernier toucher y était, sinon la carte). */
     @Override
-    public void onScroll(float dx, float dy) { js("window.__fuelmapCar?window.__fuelmapCar.scroll(" + dx + "," + dy + "):window.__fuelmap&&window.__fuelmap.carPan&&window.__fuelmap.carPan(" + dx + "," + dy + ")"); }
+    public void onScroll(float dx, float dy) { js("window.__fuelmapCar?window.__fuelmapCar.scroll(" + dx + "/(window.devicePixelRatio||1)," + dy + "/(window.devicePixelRatio||1)):window.__fuelmap&&window.__fuelmap.carPan&&window.__fuelmap.carPan(" + dx + "," + dy + ")"); }
 
     @Override
-    public void onFling(float vx, float vy) { js("window.__fuelmapCar?window.__fuelmapCar.fling(" + vx + "," + vy + "):window.__fuelmap&&window.__fuelmap.carPan&&window.__fuelmap.carPan(" + (-vx / 8) + "," + (-vy / 8) + ")"); }
+    public void onFling(float vx, float vy) { js("window.__fuelmapCar?window.__fuelmapCar.fling(" + vx + "/(window.devicePixelRatio||1)," + vy + "/(window.devicePixelRatio||1)):window.__fuelmap&&window.__fuelmap.carPan&&window.__fuelmap.carPan(" + (-vx / 8) + "," + (-vy / 8) + ")"); }
 
     @Override
     public void onScale(float x, float y, float scale) { js("window.__fuelmapCar?window.__fuelmapCar.zoom(" + scale + "," + x + "," + y + "):window.__fuelmap&&window.__fuelmap.carZoom&&window.__fuelmap.carZoom(" + scale + "," + x + "," + y + ")"); }

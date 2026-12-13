@@ -39,7 +39,7 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
 ## Règles non négociables
 
 - **versionCode jamais réutilisé** : le Play Console grille un code dès qu'un AAB est téléversé, même en brouillon.
-  Dernier utilisé : **79 (1.9.1)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
+  Dernier utilisé : **80 (1.9.2)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
   de `version` dans `js/config.js`, et du nom de cache dans `sw.js`. Les trois ensemble, toujours.
 - Chaque livraison fournit : l'**AAB** (Play, signé avec la clé d'upload) et un commit. **Plus d'APK** : depuis la 1.5.9 Denis
   installe uniquement via le Play Store (tests internes). Les `*.apk`/`*.aab` sont ignorés par git ; ils vivent dans `apk/`.
@@ -349,6 +349,11 @@ l'étape est une **carte flottante** à gauche (`#carPane`, 330 px, hauteur selo
   (2) Colonne : tient toujours en entier, sans défiler (boutons qui se partagent la hauteur, en-tête allégé sous 520 / 430 px).
   (3) Écran Thème (`.clist.cfit`) : réglages sur une ligne, 8 + 8 thèmes qui se partagent la hauteur, tout visible de 100 à 150 % ;
   en dernier recours le contenu est réduit juste ce qu'il faut.
+- 1.9.2 (photo de Denis du 13/12, écran de voiture plus dense) : grand VIDE entre le panneau de l'hôte et notre colonne. L'hôte donne ses
+  zones (et les glissers) en pixels RÉELS, la page les lisait comme des pixels CSS : invisible sur l'écran 1193×480 (densité 1), faux d'un
+  facteur 1,67 ici. `CarWebSurface.zone()` divise par `devicePixelRatio` ; `carStable` / `carInsets` reçoivent donc des pixels CSS.
+  Écran de test : 1025×445 CSS, `carStable(77,16,12,487); carInsets(77,16,12,487)`. Journal : « écran voiture L×H css, densité d ».
+  Listes du panneau : colonnes `min(100%, 380px)` (elles débordaient à partir de 115 % dans un panneau de 440 px).
 État et journalisation : `__fuelmapCar.state()/dump()`. Plein : question « tu viens de faire le plein ? » (fillup.js) à gauche.
 
 ## Téléphone
