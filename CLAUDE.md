@@ -39,7 +39,7 @@ apk/android/app/src/main/java/fr/soaresden/fuelmap/
 ## Règles non négociables
 
 - **versionCode jamais réutilisé** : le Play Console grille un code dès qu'un AAB est téléversé, même en brouillon.
-  Dernier utilisé : **86 (1.9.8)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
+  Dernier utilisé : **87 (1.9.9)**. Chaque livraison = code +1 ET bump de `versionName` dans `apk/android/app/build.gradle`,
   de `version` dans `js/config.js`, et du nom de cache dans `sw.js`. Les trois ensemble, toujours.
 - Chaque livraison fournit : l'**AAB** (Play, signé avec la clé d'upload) et un commit. **Plus d'APK** : depuis la 1.5.9 Denis
   installe uniquement via le Play Store (tests internes). Les `*.apk`/`*.aab` sont ignorés par git ; ils vivent dans `apk/`.
@@ -387,6 +387,12 @@ l'étape est une **carte flottante** à gauche (`#carPane`, 330 px, hauteur selo
   l'heure du dernier changement de chaque véhicule, plein, note, lieu et station favorite, le plus récent gagne, les suppressions suivent. Lecture à l'ouverture,
   au retour au premier plan et au choix du dossier (page du téléphone seulement). Ne jamais nommer l'autre appli dans ce dépôt ni dans l'appli, et garder l'option
   VISIBLE et écrite dans la fiche : le Play Store interdit les fonctions cachées. Changer `synchro.js` ou le format = prévenir Denis. Test : `node tests/synchro.test.js`.
+- 1.9.9 (code 87, demande de Denis du 13/12 : « les options deviennent le bordel ») : l'onglet Véhicules ne montre plus que les voitures (`#carsHome`), puis une ligne par
+  rubrique (`#subs`) avec son résumé : Mes lieux, Mes pleins, Mes notes, Sauvegarde, Carte et prix, Aide et sources. Chacune s'ouvre à la place (`section.rub[data-sub]`,
+  `openSub(id)`, résumés dans `renderSubs()`), le bouton Retour du téléphone ramène aux voitures (une entrée d'historique). Nouvelle option = la ranger dans une rubrique.
+- 14/12 (corrigé après la 1.9.9, pas encore dans un AAB) : `?aa=1` ouvert AILLEURS que dans notre Android Auto (une autre appli qui affiche le site)
+  n'appelle jamais `carStable` / `carInsets` → `--stable-r` n'avait pas de valeur de départ : `right` invalide, boutons flèche / N et 🎨 cachés derrière
+  la colonne. Toute marge `--stable-*` doit avoir sa valeur dans `:root` (app.css), et chaque nouveau bouton se teste AUSSI avec `/?aa=1` seul.
 État et journalisation : `__fuelmapCar.state()/dump()`. Plein : question « tu viens de faire le plein ? » (fillup.js) à gauche.
 
 ## Téléphone

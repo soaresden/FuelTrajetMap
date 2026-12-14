@@ -384,7 +384,7 @@ html[data-carui] .fresh-ring { width: 74px; height: 32px; margin: -16px 0 0 -37p
 
 /* ===== Écran Android Auto (js/car.js) : façon Waze / Google Maps — colonne fine à gauche, la carte partout ailleurs,
    bulles d'étapes en haut, contenu de l'étape dans une carte flottante ===== */
-:root { --carpane: 330px; --rail: 60px; --stable-t: var(--safe-t); --stable-b: var(--safe-b); --stable-l: var(--safe-l); --cleft: calc(var(--stable-l) + var(--rail) + 8px); --ctop: min(var(--stable-t), 12px); } /* haut de la colonne de gauche : les boutons de l hôte sont en haut à DROITE, mais sa zone stable (un rectangle) retire toute la bande du haut */
+:root { --carpane: 330px; --rail: 60px; --stable-t: var(--safe-t); --stable-b: var(--safe-b); --stable-l: var(--safe-l); --stable-r: var(--safe-r); --cleft: calc(var(--stable-l) + var(--rail) + 8px); --ctop: min(var(--stable-t), 12px); } /* haut de la colonne de gauche : les boutons de l hôte sont en haut à DROITE, mais sa zone stable (un rectangle) retire toute la bande du haut */
 html[data-carui] #topbar, html[data-carui] #statbar, html[data-carui] #tabs, html[data-carui] #panel, html[data-carui] #hud, html[data-carui] #loader, html[data-carui] .leaflet-control-container { display: none !important; }
 html[data-carui], html[data-carui] body { background: var(--map-bg); }
 html[data-carui] #map { left: calc(var(--stable-l) + var(--rail)) !important; top: 0; bottom: 0; right: 0; background: var(--map-bg); }
@@ -630,7 +630,12 @@ html[data-carui] .fs-fchip { padding: 4px 8px; font-size: 13px; }
 /* notes et sauvegarde (téléphone), carnet dans « Ma voiture » */
 .noteadd { display: flex; gap: 8px; align-items: stretch; margin-bottom: 8px; } .noteadd textarea { flex: 1; min-width: 0; resize: vertical; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); padding: 8px; font: inherit; }
 .fl-row.note .nt { white-space: pre-wrap; font-size: 14px; margin-top: 2px; }
-.bk-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; } .bk-btns button { width: auto; }
+.bk-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; } .bk-btns button { width: 100%; text-align: left; }
+/* onglet Véhicules : une ligne par rubrique */
+.subs { display: grid; gap: 8px; margin-top: 18px; } .rub[hidden], #carsHome[hidden] { display: none; }
+.subs button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 9px 14px; text-align: left; border-radius: 14px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); }
+.subs span { flex: 1; min-width: 0; } .subs b { display: block; font-size: 15px; } .subs small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .subs i { font-style: normal; font-size: 22px; color: var(--muted); }
+.subback { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: -6px 0 10px; padding: 0; border: 0; background: none; color: var(--text); font-size: 17px; font-weight: 700; text-align: left; } .subback span { font-size: 30px; line-height: 1; padding: 0 6px 4px; }
 #obRestore { width: 100%; margin-top: 8px; }
 .cfl { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 3px 4px; border-bottom: 1px solid var(--line); } .cfl span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cfl b { white-space: nowrap; } .cfl small { color: var(--muted); }
 .copt.cfillnow { width: 100%; margin-top: 6px; }

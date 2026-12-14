@@ -895,9 +895,27 @@
     p.classList.remove('hidden', 'collapsed');
     document.querySelectorAll('#panel .tab').forEach(function (t) { t.hidden = t.getAttribute('data-tab') !== name; });
     if (name === 'near') renderNear();
-    if (name === 'cars') renderCars();
+    if (name === 'cars') { renderCars(); openSub(''); }
     $('panelBody').scrollTop = 0;
   }
+  // Onglet Véhicules : les voitures, puis une ligne par rubrique (lieux, pleins, notes…) qui s'ouvre à la place. « Retour » du téléphone = revenir aux voitures.
+  function openSub(id) {
+    $('carsHome').hidden = !!id; document.querySelectorAll('#panel .rub').forEach(function (s) { s.hidden = s.getAttribute('data-sub') !== id; });
+    $('panelBody').scrollTop = 0; if (!id) renderSubs();
+  }
+  function renderSubs() {
+    var n = function (l, un, des) { l = (l || []).length; return l ? l + ' ' + (l > 1 ? des : un) : ''; }, paid = (state.fillups || []).reduce(function (s, x) { return s + (x.paid || 0); }, 0);
+    var r = { places: n(state.places, 'lieu', 'lieux') || 'Maison, travail, lieux habituels', fills: (state.fillups || []).length ? n(state.fillups, 'plein', 'pleins') + ' · ' + num(paid) + ' €' : 'Aucun plein noté',
+      notes: n(state.notes, 'note', 'notes') || 'Aucune note', backup: !BK() ? 'Exporter ou importer' : backupFolder ? 'Dossier « ' + backupFolder + ' »' : 'Dossier à choisir', data: $('carLeftBox').hidden ? 'Pays voisins, radars, actualiser les prix' : 'Pays voisins, radars, colonne de la voiture', help: 'Envoyer le journal, origine des prix' };
+    document.querySelectorAll('#subs [data-opensub]').forEach(function (b) { b.querySelector('small').textContent = r[b.getAttribute('data-opensub')]; });
+  }
+  $('subs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-opensub]'); if (!b) return; var id = b.getAttribute('data-opensub');
+    try { if (history.state && history.state.sub) history.replaceState({ sub: id }, ''); else history.pushState({ sub: id }, ''); } catch (x) { }
+    openSub(id);
+  });
+  document.querySelectorAll('.subback').forEach(function (b) { b.addEventListener('click', function () { if (history.state && history.state.sub) history.back(); else openSub(''); }); });
+  window.addEventListener('popstate', function () { if ($('carsHome').hidden) openSub(''); });
   function nearActive() { return currentTab === 'near'; }
   $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) showTab(b.getAttribute('data-tab')); });
   (function () {
@@ -1373,7 +1391,7 @@
     $('obBkPick').textContent = backupFolder ? '📁 Changer de dossier' : '📁 Choisir le dossier';
   }
   function renderBackup() {
-    renderObBackup(); renderExchange();
+    renderObBackup(); renderExchange(); renderSubs();
     var P = BK(), info = $('backupInfo'), btns = $('backupBtns'); if (!info) return;
     if (!P) { // navigateur : fichier à exporter / importer
       info.textContent = 'Tes données restent dans ce navigateur. Garde une copie : exporte le fichier de sauvegarde, et réimporte-le sur un autre appareil.';

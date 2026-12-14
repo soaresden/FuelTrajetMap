@@ -134,6 +134,7 @@
 
       <!-- VEHICULES -->
       <div class="tab" data-tab="cars" hidden>
+        <div id="carsHome">
         <div id="plusCard" hidden></div>
         <h2>🚗 Mes véhicules</h2>
         <div id="carList"></div>
@@ -160,16 +161,32 @@
             <button type="button" id="carCancel" class="secondary">Annuler</button>
           </div>
         </form>
-        <h2 class="mt">📍 Mes lieux</h2>
+        <div class="subs" id="subs">
+            <button type="button" data-opensub="places"><span><b>📍 Mes lieux</b><small></small></span><i aria-hidden="true">›</i></button>
+            <button type="button" data-opensub="fills"><span><b>📒 Mes pleins</b><small></small></span><i aria-hidden="true">›</i></button>
+            <button type="button" data-opensub="notes"><span><b>📝 Mes notes</b><small></small></span><i aria-hidden="true">›</i></button>
+            <button type="button" data-opensub="backup"><span><b>💾 Sauvegarde</b><small></small></span><i aria-hidden="true">›</i></button>
+            <button type="button" data-opensub="data"><span><b>🗺️ Carte et prix</b><small></small></span><i aria-hidden="true">›</i></button>
+            <button type="button" data-opensub="help"><span><b>🐞 Aide et sources</b><small></small></span><i aria-hidden="true">›</i></button>
+        </div>
+        </div>
+        <section class="rub" data-sub="places" hidden>
+        <button type="button" class="subback"><span aria-hidden="true">‹</span>📍 Mes lieux</button>
         <p class="hint">Maison, travail et lieux habituels : proposés en un toucher dans Trajet et dans la voiture.</p>
         <div id="placesBox"></div>
         <div class="field geo plnew"><div class="chips" id="plKind"></div><div class="input-row"><input id="plInput" type="text" placeholder="Adresse de la maison…" autocomplete="off"></div><ul class="suggest" id="plSuggest"></ul></div>
-        <h2 class="mt">📒 Mes pleins</h2>
+        </section>
+        <section class="rub" data-sub="fills" hidden>
+        <button type="button" class="subback"><span aria-hidden="true">‹</span>📒 Mes pleins</button>
         <div id="fillLog"></div>
-        <h2 class="mt">📝 Mes notes</h2>
+        </section>
+        <section class="rub" data-sub="notes" hidden>
+        <button type="button" class="subback"><span aria-hidden="true">‹</span>📝 Mes notes</button>
         <div class="noteadd"><textarea id="noteText" rows="2" maxlength="2000" placeholder="Une note : appel, adresse, rappel…"></textarea><button id="noteAdd" class="secondary">Ajouter</button></div>
         <div id="notesList"></div>
-        <h2 class="mt">💾 Sauvegarde</h2>
+        </section>
+        <section class="rub" data-sub="backup" hidden>
+        <button type="button" class="subback"><span aria-hidden="true">‹</span>💾 Sauvegarde</button>
         <p class="hint" id="backupInfo"></p>
         <div class="bk-btns" id="backupBtns"></div>
         <div id="exchBox" hidden>
@@ -177,16 +194,21 @@
           <p class="hint" id="exchInfo"></p>
         </div>
         <input id="backupFile" type="file" accept=".json,application/json" hidden>
-        <h2 class="mt">🗄️ Données</h2>
+        </section>
+        <section class="rub" data-sub="data" hidden>
+        <button type="button" class="subback"><span aria-hidden="true">‹</span>🗺️ Carte et prix</button>
         <p class="hint" id="dataInfo"></p>
-        <div class="field check" style="margin:-6px 0 12px"><label style="margin-top:8px"><input id="neighbours" type="checkbox"> Pays voisins (Espagne, Portugal, Andorre, Italie) — chargés quand la carte ou un trajet y passe</label></div>
-        <div class="field check" style="margin:-6px 0 12px"><label style="margin-top:8px"><input id="radarZones" type="checkbox"> 🚨 Zones de radar sur la carte (portions de route en rouge et bleu ; aussi dans la voiture)</label></div>
+        <div class="field check" style="margin:-6px 0 12px"><label style="margin-top:8px"><input id="neighbours" type="checkbox"> Prix des pays voisins (Espagne, Portugal, Andorre, Italie)</label></div>
+        <div class="field check" style="margin:-6px 0 12px"><label style="margin-top:8px"><input id="radarZones" type="checkbox"> 🚨 Zones de radar, sur le téléphone et dans la voiture</label></div>
         <div class="field" id="carLeftBox" style="margin:0 0 12px" hidden><label>🚗 La colonne de l'écran Android Auto est placée à la main</label><button id="carLeftReset" type="button" class="chip">↺ La remettre en place automatiquement</button></div>
         <button id="refreshData" class="secondary">Actualiser les prix maintenant</button>
-        <h2 class="mt">🐞 Un souci ?</h2>
+        </section>
+        <section class="rub" data-sub="help" hidden>
+        <button type="button" class="subback"><span aria-hidden="true">‹</span>🐞 Aide et sources</button>
         <p class="hint">FuelMap tient un journal technique sur le téléphone (écran voiture, alertes, erreurs) : rien ne part sans toi. Après un problème, envoie le zip (mail, Drive…) avec deux mots sur ce que tu faisais. </p>
         <button id="diagBtn" class="secondary">🐞 Envoyer le journal de diagnostic</button>
         <p class="hint">Prix : données officielles déclarées par les stations — France (prix-carburants.gouv.fr), Espagne (Ministerio), Portugal (DGEG, usage non commercial), Andorre (Govern), Italie (MIMIT, IODL 2.0). Belgique, Suisse et Luxembourg ne publient aucune donnée ouverte par station ; l'Allemagne exige une clé personnelle. Itinéraires : OSRM / OpenStreetMap. Adresses : Géoplateforme IGN et Photon. Pas de compte ni de serveur intermédiaire : ton appareil interroge directement ces services publics et fait tous les calculs lui-même.</p>
+        </section>
       </div>
     </div>
   </section>
